@@ -1,0 +1,1789 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <!-- Viewport responsivo para celulares, tablets e computadores -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rifa Digital - Sistema Completo</title>
+
+    <!-- Tailwind CSS via CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Fonte Inter para leitura limpa e moderna -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+
+    <style>
+        /* =====================================================================
+           ESTILOS PERSONALIZADOS (CSS)
+           ===================================================================== */
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0f172a;
+            color: #f8fafc;
+        }
+
+        /* Grade responsiva estilo assentos de cinema */
+        .grade-cotas {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(60px, 1fr));
+            gap: 10px;
+        }
+
+        /* Estilo visual de assento com borda inferior 3D */
+        .btn-cota {
+            aspect-ratio: 1 / 1;
+            border-bottom-width: 4px;
+            border-radius: 12px;
+            transition: transform 0.14s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+            user-select: none;
+        }
+
+        .btn-cota:hover:not(:disabled) {
+            transform: translateY(-2px);
+        }
+
+        .btn-cota:active:not(:disabled) {
+            transform: translateY(1px);
+            border-bottom-width: 2px;
+        }
+
+        @keyframes fadeSlide {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .animar-entrada {
+            animation: fadeSlide 0.22s ease-out forwards;
+        }
+
+        /* Barra de rolagem discreta nas abas horizontais */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+    </style>
+</head>
+<body class="min-h-screen pb-36 bg-slate-950 text-slate-100">
+
+    <!-- =====================================================================
+         1. CABEÇALHO E NAVEGAÇÃO MULTI-RIFAS
+         ===================================================================== -->
+    <header class="bg-slate-900/95 border-b border-slate-800 sticky top-0 z-30 backdrop-blur-md">
+        <div class="max-w-5xl mx-auto px-4 py-4 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center text-xl shadow-lg shadow-emerald-950/50 shrink-0">
+                    🎟️
+                </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <h1 class="text-lg sm:text-xl font-black tracking-tight text-white">Rifa Digital</h1>
+                        <span id="badge-admin-ativo" class="hidden items-center gap-1 bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full">
+                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                            Admin
+                        </span>
+                    </div>
+                    <p class="text-xs text-slate-400">Escolha suas cotas da sorte e pague via Pix</p>
+                </div>
+            </div>
+
+            <!-- Botão discreto do Painel Admin -->
+            <div class="flex items-center gap-2">
+                <button type="button" id="btn-abrir-admin" onclick="abrirModalLogin()"
+                    class="bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700 text-xs font-bold px-3.5 py-2.5 rounded-xl transition flex items-center gap-1.5">
+                    ⚙️ Painel Admin
+                </button>
+                <button type="button" id="btn-fechar-admin" onclick="sairModoAdmin()"
+                    class="hidden bg-rose-600/90 hover:bg-rose-600 text-white text-xs font-bold px-3.5 py-2.5 rounded-xl transition flex items-center gap-1.5">
+                    ✕ Sair Admin
+                </button>
+            </div>
+        </div>
+
+        <!-- Barra de Seleção de Rifas -->
+        <div class="bg-slate-900/70 border-t border-slate-800/80">
+            <div class="max-w-5xl mx-auto px-4 py-2.5 flex items-center gap-2 overflow-x-auto no-scrollbar" id="barra-abas-rifas">
+                <!-- Preenchido via JavaScript -->
+            </div>
+        </div>
+    </header>
+
+    <!-- =====================================================================
+         CONTEÚDO PRINCIPAL
+         ===================================================================== -->
+    <main class="max-w-5xl mx-auto px-4 pt-6 space-y-6">
+
+        <!-- Toast / Notificação Flutuante Discreta -->
+        <div id="toast-aviso" class="hidden fixed top-20 right-4 left-4 sm:left-auto sm:max-w-sm z-50 rounded-2xl p-4 shadow-2xl border text-xs sm:text-sm font-semibold animar-entrada"></div>
+
+        <!-- =================================================================
+             5. PAINEL ADMINISTRATIVO COMPLETO (5 ABAS)
+             ================================================================= -->
+        <section id="painel-admin" class="hidden bg-slate-900 border border-slate-700/80 rounded-2xl p-5 shadow-2xl space-y-5 animar-entrada">
+            <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-800">
+                <div>
+                    <h2 class="text-sm font-black uppercase tracking-wider text-emerald-400">⚙️ Painel Administrativo</h2>
+                    <p class="text-xs text-slate-400">Gerencie suas campanhas, encerre sorteios e configure seu Pix.</p>
+                </div>
+
+                <!-- 5 Abas do Admin -->
+                <div class="flex flex-wrap gap-1.5 bg-slate-950 p-1.5 rounded-xl border border-slate-800">
+                    <button type="button" id="admin-tab-geral" onclick="mudarAbaAdmin('geral')"
+                        class="px-3 py-1.5 rounded-lg text-xs font-extrabold transition bg-emerald-500 text-slate-950">
+                        ⚙️ Geral & Cotas
+                    </button>
+                    <button type="button" id="admin-tab-ganhador" onclick="mudarAbaAdmin('ganhador')"
+                        class="px-3 py-1.5 rounded-lg text-xs font-extrabold transition text-slate-400 hover:text-white">
+                        🏆 Ganhador & Sorteio
+                    </button>
+                    <button type="button" id="admin-tab-data" onclick="mudarAbaAdmin('data')"
+                        class="px-3 py-1.5 rounded-lg text-xs font-extrabold transition text-slate-400 hover:text-white">
+                        📅 Data do Sorteio
+                    </button>
+                    <button type="button" id="admin-tab-pix" onclick="mudarAbaAdmin('pix')"
+                        class="px-3 py-1.5 rounded-lg text-xs font-extrabold transition text-slate-400 hover:text-white">
+                        💳 Pagamento & Pix
+                    </button>
+                    <button type="button" id="admin-tab-seguranca" onclick="mudarAbaAdmin('seguranca')"
+                        class="px-3 py-1.5 rounded-lg text-xs font-extrabold transition text-slate-400 hover:text-white">
+                        🔐 Segurança & Senha
+                    </button>
+                </div>
+            </div>
+
+            <!-- ABA 1: GERAL & COTAS -->
+            <div id="admin-pane-geral" class="space-y-5">
+                <!-- Criar Nova Rifa -->
+                <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-4 space-y-3">
+                    <h3 class="text-xs font-black uppercase text-emerald-400">+ Criar Nova Rifa</h3>
+                    <form onsubmit="criarNovaRifa(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-end">
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-400 mb-1">Título da Rifa *</label>
+                            <input type="text" id="nova-titulo" required placeholder="Ex: Rifa Pix R$ 500"
+                                class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-500">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-400 mb-1">Prêmio / Descrição *</label>
+                            <input type="text" id="nova-premio" required placeholder="Ex: Pix direto na conta"
+                                class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-500">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-400 mb-1">Valor da Cota (R$) *</label>
+                            <input type="number" id="nova-preco" required min="0.5" step="0.5" value="10"
+                                class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-500">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-400 mb-1">Qtd. de Cotas *</label>
+                            <select id="nova-qtd" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-500">
+                                <option value="25">25 cotas (01 a 25)</option>
+                                <option value="50">50 cotas (01 a 50)</option>
+                                <option value="100" selected>100 cotas (01 a 100)</option>
+                                <option value="200">200 cotas (01 a 200)</option>
+                                <option value="300">300 cotas (01 a 300)</option>
+                            </select>
+                        </div>
+                        <button type="submit"
+                            class="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs py-2.5 px-4 rounded-xl transition">
+                            + Lançar Rifa
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Editar Rifa Atual & Gerenciar Cota Específica -->
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                    <!-- Edição rápida da rifa ativa -->
+                    <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-4 space-y-3">
+                        <div class="flex items-center justify-between">
+                            <h3 class="text-xs font-black uppercase text-slate-300">Editar Rifa Selecionada</h3>
+                            <button type="button" onclick="excluirRifaAtual()"
+                                class="text-[11px] font-bold text-rose-400 hover:text-rose-300 bg-rose-950/60 border border-rose-800/60 px-2.5 py-1 rounded-lg transition">
+                                🗑️ Excluir Rifa Atual
+                            </button>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                            <div>
+                                <label class="block text-[10px] font-bold text-slate-400 mb-1">Título</label>
+                                <input type="text" id="edit-titulo" oninput="salvarEdicaoRifaAtiva()"
+                                    class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white">
+                            </div>
+                            <div>
+                                <label class="block text-[10px] font-bold text-slate-400 mb-1">Prêmio</label>
+                                <input type="text" id="edit-premio" oninput="salvarEdicaoRifaAtiva()"
+                                    class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white">
+                            </div>
+                            <div>
+                                <label class="block text-[10px] font-bold text-slate-400 mb-1">Valor Cota (R$)</label>
+                                <input type="number" id="edit-preco" min="0.5" step="0.5" oninput="salvarEdicaoRifaAtiva()"
+                                    class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Dar baixa manual ou liberar cota específica -->
+                    <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-4 space-y-3">
+                        <h3 class="text-xs font-black uppercase text-slate-300">Baixa Manual / Liberar Cota Específica</h3>
+                        <div class="flex flex-wrap gap-2 items-end">
+                            <div class="w-24">
+                                <label class="block text-[10px] font-bold text-slate-400 mb-1">Nº da Cota</label>
+                                <input type="number" id="admin-cota-num" min="1" placeholder="Ex: 15"
+                                    class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white">
+                            </div>
+                            <div class="flex-1 min-w-[140px]">
+                                <label class="block text-[10px] font-bold text-slate-400 mb-1">Nome Comprador (se marcar pago)</label>
+                                <input type="text" id="admin-cota-nome" placeholder="Ex: Carlos Silva"
+                                    class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white">
+                            </div>
+                            <button type="button" onclick="adminMarcarCotaPaga()"
+                                class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs px-3 py-2 rounded-xl transition">
+                                ✓ Marcar Pago
+                            </button>
+                            <button type="button" onclick="adminLiberarCota()"
+                                class="bg-slate-800 hover:bg-rose-900/70 text-rose-300 border border-slate-700 font-bold text-xs px-3 py-2 rounded-xl transition">
+                                🔓 Liberar
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ABA 2: GANHADOR & SORTEIO -->
+            <div id="admin-pane-ganhador" class="hidden space-y-4">
+                <div id="box-sorteio-ativo" class="bg-slate-950/70 border border-slate-800 rounded-xl p-4 space-y-4">
+                    <div>
+                        <h3 class="text-xs font-black uppercase text-amber-400">🏆 Registrar Bolinha Sorteada na Videochamada</h3>
+                        <p class="text-xs text-slate-400 mt-0.5">
+                            Digite o número sorteado ao vivo. O sistema identifica o comprador automaticamente e encerra a rifa (histórico mantido por 7 dias).
+                        </p>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-300 mb-1">Número Sorteado *</label>
+                            <input type="number" id="input-bolinha-sorteada" min="1" placeholder="Ex: 07"
+                                oninput="atualizarPreviewSorteio()"
+                                class="w-full bg-slate-900 border border-amber-500/60 rounded-xl px-3.5 py-2.5 text-base font-black text-amber-300 focus:outline-none focus:border-amber-400">
+                        </div>
+
+                        <div id="wrap-avulso-nome" class="hidden">
+                            <label class="block text-[11px] font-bold text-slate-300 mb-1">Nome do Ganhador (Cota não vendida no site) *</label>
+                            <input type="text" id="input-avulso-nome" placeholder="Nome completo"
+                                oninput="atualizarPreviewSorteio()"
+                                class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-xs text-white">
+                        </div>
+
+                        <div id="wrap-avulso-fone" class="hidden">
+                            <label class="block text-[11px] font-bold text-slate-300 mb-1">WhatsApp (Opcional)</label>
+                            <input type="tel" id="input-avulso-fone" placeholder="(11) 99999-9999"
+                                class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-xs text-white">
+                        </div>
+                    </div>
+
+                    <!-- Pré-visualização do Ganhador -->
+                    <div id="preview-sorteio-box" class="bg-slate-900 border border-slate-800 rounded-xl p-3.5 text-xs text-slate-400">
+                        Digite o número sorteado acima para visualizar os dados do participante.
+                    </div>
+
+                    <div class="flex justify-end">
+                        <button type="button" onclick="confirmarGanhadorEEncerrar()"
+                            class="bg-gradient-to-r from-amber-400 to-yellow-500 hover:from-amber-300 hover:to-yellow-400 text-slate-950 font-black text-xs sm:text-sm px-5 py-3 rounded-xl shadow-lg transition">
+                            🏆 Confirmar Ganhador & Encerrar Rifa
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Caso a rifa já esteja encerrada -->
+                <div id="box-sorteio-encerrado" class="hidden bg-amber-950/30 border border-amber-500/40 rounded-xl p-4 flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                        <span class="text-[11px] font-black uppercase text-amber-400">🏆 Sorteio já encerrado</span>
+                        <p id="texto-resumo-encerrado" class="text-sm font-bold text-white mt-0.5"></p>
+                    </div>
+                    <button type="button" onclick="reabrirRifaAtual()"
+                        class="bg-slate-800 hover:bg-slate-700 text-amber-300 border border-amber-500/40 font-bold text-xs px-4 py-2.5 rounded-xl transition">
+                        ↩️ Reabrir Rifa
+                    </button>
+                </div>
+            </div>
+
+            <!-- ABA 3: DATA DO SORTEIO -->
+            <div id="admin-pane-data" class="hidden">
+                <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-4 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+                    <div class="flex-1">
+                        <label class="block text-xs font-black uppercase text-emerald-400 mb-1.5">📅 Data e Hora Previstas do Sorteio ao Vivo</label>
+                        <input type="datetime-local" id="input-data-sorteio"
+                            class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-emerald-500">
+                    </div>
+                    <div class="flex gap-2">
+                        <button type="button" onclick="limparDataSorteio()"
+                            class="bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs px-3.5 py-2.5 rounded-xl transition">
+                            Remover Data
+                        </button>
+                        <button type="button" onclick="salvarDataSorteio()"
+                            class="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs px-4 py-2.5 rounded-xl transition">
+                            💾 Salvar Data
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ABA 4: PAGAMENTO & PIX -->
+            <div id="admin-pane-pix" class="hidden">
+                <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-4 space-y-3">
+                    <h3 class="text-xs font-black uppercase text-emerald-400">💳 Dados de Recebimento Pix do Organizador</h3>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-400 mb-1">Tipo de Chave</label>
+                            <select id="pix-tipo" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white">
+                                <option value="E-mail">E-mail</option>
+                                <option value="CPF">CPF</option>
+                                <option value="Celular">Celular</option>
+                                <option value="Aleatória">Chave Aleatória</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-400 mb-1">Chave Pix *</label>
+                            <input type="text" id="pix-chave" placeholder="pix-teste@suarifa.com.br"
+                                class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-400 mb-1">Nome do Beneficiário</label>
+                            <input type="text" id="pix-beneficiario" placeholder="Ex: João Organizador"
+                                class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-400 mb-1">WhatsApp Suporte</label>
+                            <input type="tel" id="pix-whatsapp" placeholder="(11) 99999-9999"
+                                class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white">
+                        </div>
+                    </div>
+                    <div class="flex justify-end pt-1">
+                        <button type="button" onclick="salvarConfigPix()"
+                            class="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs px-5 py-2.5 rounded-xl transition">
+                            💾 Salvar Configurações Pix
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ABA 5: SEGURANÇA & SENHA -->
+            <div id="admin-pane-seguranca" class="hidden">
+                <form onsubmit="salvarNovaSenhaAdmin(event)" class="bg-slate-950/70 border border-slate-800 rounded-xl p-4 space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <h3 class="text-xs font-black uppercase text-emerald-400">🔐 Alterar Senha do Painel Admin</h3>
+                        <button type="button" onclick="restaurarSenhaPadrao()" class="text-[11px] text-slate-400 hover:text-amber-300 underline">
+                            Restaurar padrão (123)
+                        </button>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-400 mb-1">Senha Atual *</label>
+                            <input type="password" id="seg-senha-atual" required placeholder="••••••"
+                                class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-400 mb-1">Nova Senha *</label>
+                            <input type="password" id="seg-nova-senha" required minlength="3" placeholder="Mín. 3 caracteres"
+                                class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-400 mb-1">Confirmar Nova Senha *</label>
+                            <input type="password" id="seg-confirma-senha" required minlength="3" placeholder="Repita a nova senha"
+                                class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white">
+                        </div>
+                    </div>
+                    <div class="flex justify-end pt-1">
+                        <button type="submit"
+                            class="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs px-5 py-2.5 rounded-xl transition">
+                            🔐 Atualizar Senha
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </section>
+
+        <!-- =================================================================
+             CARTÃO VITRINE DA RIFA ATIVA
+             ================================================================= -->
+        <section class="bg-slate-900 border border-slate-800 rounded-2xl p-5 sm:p-6 shadow-xl space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+                <div class="space-y-2">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span id="vitrine-badge-status" class="bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 text-[11px] font-extrabold uppercase px-3 py-1 rounded-full">
+                            ● Sorteio Ativo
+                        </span>
+                        <span id="vitrine-data-sorteio" class="bg-slate-800 text-slate-300 border border-slate-700 text-[11px] font-bold px-3 py-1 rounded-full">
+                            📅 Data a definir
+                        </span>
+                    </div>
+
+                    <h2 id="vitrine-titulo" class="text-xl sm:text-2xl font-black text-white">
+                        Rifa Pix R$ 1.000,00 no Bolso
+                    </h2>
+                    <p id="vitrine-premio" class="text-sm text-slate-400">
+                        🎁 Prêmio: R$ 1.000,00 transferidos na hora via Pix
+                    </p>
+                </div>
+
+                <div class="bg-slate-950 border border-slate-800 rounded-2xl px-5 py-3.5 sm:text-right shrink-0">
+                    <span class="block text-[10px] font-extrabold uppercase tracking-wider text-slate-400">Valor por Cota</span>
+                    <span id="vitrine-preco" class="text-2xl font-black text-emerald-400">R$ 10,00</span>
+                    <span class="block text-[10px] text-slate-500 mt-0.5">⚡ Pagamento instantâneo Pix</span>
+                </div>
+            </div>
+
+            <!-- Barra de Progresso -->
+            <div class="space-y-1.5">
+                <div class="flex justify-between text-xs font-bold">
+                    <span class="text-slate-400">Progresso de vendas</span>
+                    <span id="vitrine-progresso-texto" class="text-emerald-400">0% concluído</span>
+                </div>
+                <div class="w-full h-2.5 bg-slate-950 rounded-full overflow-hidden border border-slate-800">
+                    <div id="vitrine-progresso-barra" class="h-full bg-gradient-to-r from-emerald-500 to-teal-400 rounded-full transition-all duration-500" style="width: 0%"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- =================================================================
+             2. BANNER DOURADO DO GANHADOR (QUANDO ENCERRADA)
+             ================================================================= -->
+        <section id="banner-ganhador" class="hidden bg-gradient-to-br from-amber-300 via-yellow-400 to-amber-500 text-slate-950 rounded-2xl p-6 sm:p-8 shadow-2xl border-2 border-amber-200 text-center space-y-4 animar-entrada">
+            <div class="inline-flex items-center justify-center gap-2 bg-slate-950 text-amber-300 text-xs sm:text-sm font-black uppercase tracking-wider px-4 py-1.5 rounded-full shadow-md">
+                <span>🏆</span>
+                <span>GANHADOR OFICIAL DO SORTEIO</span>
+                <span>🏆</span>
+            </div>
+
+            <div>
+                <span class="block text-xs font-extrabold uppercase tracking-widest text-amber-950/80">Cota Sorteada</span>
+                <div id="banner-cota-numero" class="text-5xl sm:text-6xl font-black text-slate-950 tracking-tight mt-1">
+                    #00
+                </div>
+            </div>
+
+            <div class="bg-white/90 backdrop-blur-xs border border-amber-600/30 rounded-2xl p-4 max-w-md mx-auto shadow-xs space-y-1">
+                <p id="banner-ganhador-nome" class="text-lg sm:text-xl font-black text-slate-950">Nome do Ganhador</p>
+                <p id="banner-ganhador-fone" class="text-xs sm:text-sm font-bold text-slate-700">📱 (11) 9****-1234</p>
+            </div>
+
+            <div class="text-xs font-bold text-amber-950 space-y-0.5">
+                <p id="banner-data-fim">Encerrado em: --/--/---- às --:--</p>
+                <p class="text-[11px] font-semibold text-amber-950/80">
+                    ⏳ Histórico oficial disponível para consulta pública por 7 dias após o encerramento.
+                </p>
+            </div>
+        </section>
+
+        <!-- =================================================================
+             3. GRADE DE COTAS INTERATIVA (MODELO CINEMA / ASSENTOS)
+             ================================================================= -->
+        <section class="bg-slate-900 border border-slate-800 rounded-2xl p-5 sm:p-6 shadow-xl space-y-5">
+
+            <!-- Filtros Rápidos + Botão Número Aleatório -->
+            <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-800">
+                <div class="flex flex-wrap items-center gap-1.5">
+                    <button type="button" id="filtro-todas" onclick="setFiltro('todas')"
+                        class="px-3 py-1.5 rounded-xl text-xs font-extrabold transition bg-white text-slate-950">
+                        Todas (<span id="qtd-todas">0</span>)
+                    </button>
+                    <button type="button" id="filtro-disponiveis" onclick="setFiltro('disponiveis')"
+                        class="px-3 py-1.5 rounded-xl text-xs font-extrabold transition bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 hover:bg-emerald-500/25">
+                        Disponíveis (<span id="qtd-disponiveis">0</span>)
+                    </button>
+                    <button type="button" id="filtro-reservadas" onclick="setFiltro('reservadas')"
+                        class="px-3 py-1.5 rounded-xl text-xs font-extrabold transition bg-amber-500/15 text-amber-300 border border-amber-500/30 hover:bg-amber-500/25">
+                        Reservadas (<span id="qtd-reservadas">0</span>)
+                    </button>
+                    <button type="button" id="filtro-pagas" onclick="setFiltro('pagas')"
+                        class="px-3 py-1.5 rounded-xl text-xs font-extrabold transition bg-rose-500/15 text-rose-300 border border-rose-500/30 hover:bg-rose-500/25">
+                        Pagas (<span id="qtd-pagas">0</span>)
+                    </button>
+                </div>
+
+                <button type="button" id="btn-aleatorio" onclick="selecionarCotaAleatoria()"
+                    class="bg-indigo-600 hover:bg-indigo-500 text-white font-extrabold text-xs px-4 py-2.5 rounded-xl shadow-md transition flex items-center gap-1.5">
+                    🎲 Número Aleatório
+                </button>
+            </div>
+
+            <!-- Legenda de Cores -->
+            <div class="flex flex-wrap items-center justify-center gap-4 text-[11px] font-bold text-slate-400 bg-slate-950/60 py-2 px-3 rounded-xl border border-slate-800/80">
+                <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-xs bg-emerald-500"></span> Disponível</span>
+                <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-xs bg-blue-500"></span> Selecionada</span>
+                <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-xs bg-amber-400"></span> Reservada (10 min)</span>
+                <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-xs bg-rose-600"></span> Paga</span>
+            </div>
+
+            <!-- Grade de Assentos -->
+            <div id="grid-cotas" class="grade-cotas"></div>
+
+            <!-- Limpar seleção -->
+            <div id="wrap-limpar-selecao" class="hidden justify-end pt-1">
+                <button type="button" onclick="limparCotasSelecionadas()" class="text-xs font-bold text-slate-400 hover:text-white underline">
+                    Limpar cotas selecionadas
+                </button>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- =====================================================================
+         4. BARRA FLUTUANTE INFERIOR DO CARRINHO
+         ===================================================================== -->
+    <div id="barra-carrinho" class="hidden fixed bottom-0 left-0 right-0 bg-slate-900/95 backdrop-blur-md border-t-2 border-emerald-500 shadow-[0_-10px_30px_rgba(0,0,0,0.6)] p-4 z-40 animar-entrada">
+        <div class="max-w-5xl mx-auto flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+            <div>
+                <div class="flex items-center gap-2">
+                    <span class="bg-blue-500/20 text-blue-300 border border-blue-500/40 text-xs font-black px-2.5 py-0.5 rounded-lg">
+                        <span id="carrinho-qtd">0</span> cota(s)
+                    </span>
+                    <span id="carrinho-lista" class="text-xs font-extrabold text-slate-300 truncate max-w-[230px] sm:max-w-md">
+                        01, 02
+                    </span>
+                </div>
+                <p class="text-sm font-bold text-slate-400 mt-1">
+                    Total a pagar: <strong id="carrinho-total" class="text-lg font-black text-emerald-400">R$ 20,00</strong>
+                </p>
+            </div>
+
+            <button type="button" onclick="abrirModalCheckout()"
+                class="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-sm px-6 py-3.5 rounded-xl shadow-lg transition flex items-center justify-center gap-2">
+                Pagar via Pix →
+            </button>
+        </div>
+    </div>
+
+    <!-- =====================================================================
+         MODAL DE CHECKOUT & PAGAMENTO PIX (2 ETAPAS + CRONÔMETRO 10 MIN)
+         ===================================================================== -->
+    <div id="modal-checkout" class="hidden fixed inset-0 bg-black/80 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4 animar-entrada max-h-[92vh] overflow-y-auto">
+
+            <!-- ETAPA 1: DADOS DO COMPRADOR -->
+            <div id="checkout-etapa-1" class="space-y-4">
+                <div class="flex items-center justify-between pb-3 border-b border-slate-800">
+                    <div>
+                        <span class="text-[10px] font-black uppercase tracking-wider text-emerald-400">Reserva Rápida</span>
+                        <h3 class="text-lg font-black text-white">Seus Dados para o Sorteio</h3>
+                    </div>
+                    <button type="button" onclick="fecharModalCheckout()" class="text-slate-400 hover:text-white font-bold p-1">✕</button>
+                </div>
+
+                <div class="bg-slate-950 border border-slate-800 rounded-xl p-3.5 text-xs space-y-1">
+                    <div class="flex justify-between">
+                        <span class="text-slate-400">Cotas escolhidas:</span>
+                        <strong id="etapa1-cotas" class="text-blue-400">01, 02</strong>
+                    </div>
+                    <div class="flex justify-between pt-1 border-t border-slate-800">
+                        <span class="text-slate-400">Valor total Pix:</span>
+                        <strong id="etapa1-total" class="text-base font-black text-emerald-400">R$ 20,00</strong>
+                    </div>
+                </div>
+
+                <form onsubmit="confirmarReservaPix(event)" class="space-y-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-300 mb-1">Nome Completo *</label>
+                        <input type="text" id="checkout-nome" required placeholder="Ex: Maria Aparecida Silva"
+                            class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-slate-300 mb-1">WhatsApp com DDD *</label>
+                        <input type="tel" id="checkout-whatsapp" required placeholder="(11) 99999-9999" maxlength="15"
+                            oninput="aplicarMascaraTelefone(this)"
+                            class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500">
+                    </div>
+
+                    <p class="text-[11px] text-slate-400">
+                        ⏱️ Ao confirmar, suas cotas ficarão reservadas por <strong>10 minutos</strong> aguardando o Pix.
+                    </p>
+
+                    <button type="submit"
+                        class="w-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-sm py-3.5 rounded-xl shadow-lg transition">
+                        Gerar Chave Pix e Reservar →
+                    </button>
+                </form>
+            </div>
+
+            <!-- ETAPA 2: TELA DE PAGAMENTO PIX COM CRONÔMETRO REGRESSIVO -->
+            <div id="checkout-etapa-2" class="hidden space-y-4">
+                <div class="flex items-center justify-between pb-3 border-b border-slate-800">
+                    <div>
+                        <span class="inline-block bg-amber-500/20 text-amber-300 text-[10px] font-black uppercase px-2 py-0.5 rounded-full">
+                            Aguardando Pagamento Pix
+                        </span>
+                        <h3 class="text-lg font-black text-white mt-1">Pague via Pix</h3>
+                    </div>
+
+                    <!-- Cronômetro de 10 Minutos -->
+                    <div class="bg-amber-500/15 border border-amber-400/50 rounded-xl px-3 py-1.5 text-center">
+                        <span class="block text-[9px] font-extrabold uppercase text-amber-300">Expira em</span>
+                        <span id="pix-cronometro" class="text-base font-black font-mono text-amber-300">10:00</span>
+                    </div>
+                </div>
+
+                <div class="bg-slate-950 border border-slate-800 rounded-xl p-3.5 space-y-1.5 text-xs">
+                    <div class="flex justify-between">
+                        <span class="text-slate-400">Participante:</span>
+                        <strong id="etapa2-nome" class="text-white">Nome</strong>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-slate-400">Cotas reservadas:</span>
+                        <strong id="etapa2-cotas" class="text-amber-300">01, 02</strong>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-slate-400">Beneficiário:</span>
+                        <strong id="etapa2-beneficiario" class="text-slate-200">Organizador</strong>
+                    </div>
+                    <div class="flex justify-between items-center pt-1.5 border-t border-slate-800">
+                        <span class="text-slate-300 font-bold">Valor Exato:</span>
+                        <strong id="etapa2-total" class="text-lg font-black text-emerald-400">R$ 20,00</strong>
+                    </div>
+                </div>
+
+                <!-- Chave Pix + Botão Copiar -->
+                <div class="bg-slate-950 border border-slate-800 rounded-xl p-4 space-y-2">
+                    <label class="block text-[10px] font-extrabold uppercase text-slate-400 text-center">
+                        Chave Pix (<span id="etapa2-tipo-chave">E-mail</span>)
+                    </label>
+                    <div class="flex gap-2">
+                        <input type="text" id="etapa2-chave-pix" readonly
+                            class="flex-1 bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs font-mono text-emerald-300 focus:outline-none">
+                        <button type="button" id="btn-copiar-chave" onclick="copiarChavePix()"
+                            class="bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs px-3.5 py-2 rounded-xl border border-slate-600 transition shrink-0">
+                            📋 Copiar Chave Pix
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Botões de Ação do Pagamento -->
+                <div class="space-y-2 pt-1">
+                    <button type="button" onclick="simularPagamentoAprovado()"
+                        class="w-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-sm py-3 rounded-xl shadow-lg transition">
+                        ✓ Simular Pagamento Pix Aprovado
+                    </button>
+
+                    <button type="button" onclick="enviarComprovanteWhats()"
+                        class="w-full bg-teal-600/90 hover:bg-teal-600 text-white font-bold text-xs py-2.5 rounded-xl transition">
+                        📲 Enviar Comprovante no WhatsApp
+                    </button>
+
+                    <button type="button" onclick="cancelarReservaAtual()"
+                        class="w-full text-rose-400 hover:text-rose-300 font-bold text-xs py-2 transition">
+                        Cancelar reserva e liberar cotas
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- =====================================================================
+         MODAL DE LOGIN DO ADMINISTRADOR
+         ===================================================================== -->
+    <div id="modal-login" class="hidden fixed inset-0 bg-black/80 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-sm w-full p-6 shadow-2xl space-y-4 animar-entrada">
+            <div class="flex items-center justify-between pb-3 border-b border-slate-800">
+                <h3 class="text-base font-black text-white">🔒 Acesso Administrativo</h3>
+                <button type="button" onclick="fecharModalLogin()" class="text-slate-400 hover:text-white font-bold p-1">✕</button>
+            </div>
+
+            <form onsubmit="autenticarAdmin(event)" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-bold text-slate-300 mb-1">Senha do Organizador</label>
+                    <input type="password" id="login-senha-input" required placeholder="Digite sua senha..."
+                        class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500">
+                    <p class="text-[11px] text-slate-500 mt-1.5">Senha padrão inicial: <code class="text-emerald-400">123</code></p>
+                </div>
+
+                <div class="flex justify-end gap-2">
+                    <button type="button" onclick="fecharModalLogin()" class="px-4 py-2 rounded-xl text-xs font-bold text-slate-400 hover:bg-slate-800">
+                        Cancelar
+                    </button>
+                    <button type="submit" class="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs px-5 py-2.5 rounded-xl">
+                        Entrar
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- =====================================================================
+         JAVASCRIPT - LÓGICA COMPLETA DA APLICAÇÃO
+         ===================================================================== -->
+    <script>
+        /* ---------------------------------------------------------------------
+           1. CONSTANTES E ESTADO GLOBAL
+           --------------------------------------------------------------------- */
+        const STORAGE_KEY = 'rifa_digital_spa_v1';
+        const SENHA_INICIAL = '123';
+        const RESERVA_SEGUNDOS = 600; // 10 minutos
+        const SETE_DIAS_MS = 7 * 24 * 60 * 60 * 1000;
+
+        let isAdmin = false;
+        let abaAdmin = 'geral';
+        let filtroAtual = 'todas';
+
+        let state = {
+            adminPassword: SENHA_INICIAL,
+            pixConfig: {
+                tipo: 'E-mail',
+                chave: 'pix-teste@suarifa.com.br',
+                beneficiario: 'Organizador Oficial',
+                whatsapp: ''
+            },
+            activeRaffleId: null,
+            raffles: []
+        };
+
+        let reservaEmCheckout = null; // { raffleId, numbers: [], name, phone, total, expiresAt }
+        let timerInterval = null;
+
+        function getRifaAtiva() {
+            return state.raffles.find(r => r.id === state.activeRaffleId) || state.raffles[0];
+        }
+
+        /* ---------------------------------------------------------------------
+           2. PERSISTÊNCIA, LIMPEZA DE 7 DIAS E EXPIRAÇÃO DE RESERVAS (10 MIN)
+           --------------------------------------------------------------------- */
+        function salvarEstado() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+            } catch (e) {
+                console.error('Erro ao salvar dados:', e);
+            }
+        }
+
+        function carregarEstado() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (parsed && Array.isArray(parsed.raffles) && parsed.raffles.length > 0) {
+                        state = parsed;
+                        limparRifasEncerradasAntigas();
+                        verificarReservasExpiradas();
+                        return;
+                    }
+                }
+            } catch (e) {
+                console.warn('Restaurando dados iniciais:', e);
+            }
+            criarRifaDemonstracao();
+        }
+
+        // Remove automaticamente rifas encerradas há 7 dias completos ou mais
+        function limparRifasEncerradasAntigas() {
+            const agora = Date.now();
+            const qtdAntes = state.raffles.length;
+
+            state.raffles = state.raffles.filter(r => {
+                if (r.status === 'finished' && r.finishedAt) {
+                    const fimMs = new Date(r.finishedAt).getTime();
+                    if (!isNaN(fimMs) && (agora - fimMs) >= SETE_DIAS_MS) {
+                        return false;
+                    }
+                }
+                return true;
+            });
+
+            if (state.raffles.length === 0) {
+                criarRifaDemonstracao();
+            } else if (state.raffles.length !== qtdAntes) {
+                if (!state.raffles.some(r => r.id === state.activeRaffleId)) {
+                    state.activeRaffleId = state.raffles[0].id;
+                }
+                salvarEstado();
+            }
+        }
+
+        // Libera cotas reservadas cujo prazo de 10 minutos expirou
+        function verificarReservasExpiradas() {
+            const agora = Date.now();
+            let mudou = false;
+
+            state.raffles.forEach(r => {
+                if (r.status === 'finished') return;
+                r.quotas.forEach(q => {
+                    if (q.status === 'reserved' && q.expiresAt && agora >= q.expiresAt) {
+                        q.status = 'available';
+                        q.selected = false;
+                        q.buyerName = '';
+                        q.buyerPhone = '';
+                        q.expiresAt = null;
+                        mudou = true;
+                    }
+                });
+            });
+
+            if (mudou) {
+                salvarEstado();
+                renderizarInterface();
+            }
+        }
+
+        function criarRifaDemonstracao() {
+            const cotas = [];
+            for (let i = 1; i <= 100; i++) {
+                cotas.push({
+                    number: i,
+                    status: 'available', // 'available' | 'reserved' | 'paid'
+                    selected: false,
+                    buyerName: '',
+                    buyerPhone: '',
+                    expiresAt: null
+                });
+            }
+
+            // Exemplos pré-preenchidos para visualização imediata
+            const pagasExemplo = [
+                { num: 4, nome: 'Lucas Andrade', fone: '(11) 98765-4321' },
+                { num: 12, nome: 'Mariana Costa', fone: '(11) 99123-4567' },
+                { num: 27, nome: 'Rafael Mendes', fone: '(11) 98234-5678' },
+                { num: 58, nome: 'Camila Rocha', fone: '(11) 97654-3210' },
+                { num: 83, nome: 'Bruno Oliveira', fone: '(11) 99887-6655' }
+            ];
+            pagasExemplo.forEach(item => {
+                cotas[item.num - 1].status = 'paid';
+                cotas[item.num - 1].buyerName = item.nome;
+                cotas[item.num - 1].buyerPhone = item.fone;
+            });
+
+            // 2 cotas reservadas aguardando Pix
+            const expiraExemplo = Date.now() + (RESERVA_SEGUNDOS * 1000);
+            cotas[18].status = 'reserved';
+            cotas[18].buyerName = 'Fernanda Lima';
+            cotas[18].buyerPhone = '(11) 98888-1122';
+            cotas[18].expiresAt = expiraExemplo;
+
+            cotas[44].status = 'reserved';
+            cotas[44].buyerName = 'Diego Santos';
+            cotas[44].buyerPhone = '(11) 97777-3344';
+            cotas[44].expiresAt = expiraExemplo;
+
+            const amanha = new Date(Date.now() + 86400000);
+            const dataISO = `${amanha.getFullYear()}-${String(amanha.getMonth() + 1).padStart(2, '0')}-${String(amanha.getDate()).padStart(2, '0')}T20:00`;
+
+            const rifaDemo = {
+                id: Date.now(),
+                title: 'Rifa Pix R$ 1.000,00 no Bolso',
+                prize: 'R$ 1.000,00 transferidos na hora via Pix',
+                price: 10.00,
+                totalQuotas: 100,
+                drawDate: dataISO,
+                status: 'active', // 'active' | 'finished'
+                finishedAt: null,
+                winner: null,
+                quotas: cotas
+            };
+
+            state.raffles = [rifaDemo];
+            state.activeRaffleId = rifaDemo.id;
+            salvarEstado();
+        }
+
+        /* ---------------------------------------------------------------------
+           3. RENDERIZAÇÃO GERAL DA INTERFACE
+           --------------------------------------------------------------------- */
+        function renderizarInterface() {
+            const rifa = getRifaAtiva();
+            if (!rifa) return;
+
+            const isFinished = rifa.status === 'finished';
+
+            // Controle visual Admin
+            const painelAdmin = document.getElementById('painel-admin');
+            const badgeAdmin = document.getElementById('badge-admin-ativo');
+            const btnAbrirAdmin = document.getElementById('btn-abrir-admin');
+            const btnFecharAdmin = document.getElementById('btn-fechar-admin');
+
+            if (isAdmin) {
+                painelAdmin.classList.remove('hidden');
+                badgeAdmin.classList.remove('hidden');
+                badgeAdmin.classList.add('inline-flex');
+                btnAbrirAdmin.classList.add('hidden');
+                btnFecharAdmin.classList.remove('hidden');
+                preencherInputsAdmin();
+            } else {
+                painelAdmin.classList.add('hidden');
+                badgeAdmin.classList.add('hidden');
+                badgeAdmin.classList.remove('inline-flex');
+                btnAbrirAdmin.classList.remove('hidden');
+                btnFecharAdmin.classList.add('hidden');
+            }
+
+            // Abas de Multi-Rifas
+            const barraAbas = document.getElementById('barra-abas-rifas');
+            barraAbas.innerHTML = state.raffles.map(r => {
+                const ativa = r.id === state.activeRaffleId;
+                const encerrada = r.status === 'finished';
+                const classeAba = ativa
+                    ? 'bg-emerald-500 text-slate-950 border-emerald-400 shadow-md'
+                    : 'bg-slate-800/90 text-slate-300 border-slate-700 hover:bg-slate-800';
+
+                const selo = encerrada
+                    ? `<span class="bg-amber-400 text-slate-950 text-[10px] font-black px-2 py-0.5 rounded-full">🏆 Encerrada</span>`
+                    : `<span class="text-[11px] font-bold opacity-80">${formatarMoeda(r.price)}</span>`;
+
+                return `
+                    <button type="button" onclick="selecionarRifa(${r.id})"
+                        class="px-3.5 py-2 rounded-xl border text-xs font-extrabold whitespace-nowrap transition flex items-center gap-2 shrink-0 ${classeAba}">
+                        <span>${r.title}</span>
+                        ${selo}
+                    </button>
+                `;
+            }).join('');
+
+            // Vitrine Principal
+            document.getElementById('vitrine-titulo').textContent = rifa.title;
+            document.getElementById('vitrine-premio').textContent = `🎁 Prêmio: ${rifa.prize}`;
+            document.getElementById('vitrine-preco').textContent = formatarMoeda(rifa.price);
+            document.getElementById('vitrine-data-sorteio').textContent = formatarDataPrevista(rifa.drawDate);
+
+            const badgeStatus = document.getElementById('vitrine-badge-status');
+            const bannerGanhador = document.getElementById('banner-ganhador');
+            const btnAleatorio = document.getElementById('btn-aleatorio');
+
+            if (isFinished && rifa.winner) {
+                badgeStatus.textContent = '🏆 Sorteio Encerrado';
+                badgeStatus.className = 'bg-amber-400/20 text-amber-300 border border-amber-400/40 text-[11px] font-extrabold uppercase px-3 py-1 rounded-full';
+
+                const digitos = String(rifa.totalQuotas).length;
+                document.getElementById('banner-cota-numero').textContent = `#${String(rifa.winner.number).padStart(digitos, '0')}`;
+                document.getElementById('banner-ganhador-nome').textContent = rifa.winner.name;
+                document.getElementById('banner-ganhador-fone').textContent =
+                    `📱 ${isAdmin ? (rifa.winner.phone || 'Não informado') : mascararTelefone(rifa.winner.phone)}`;
+                document.getElementById('banner-data-fim').textContent = `Encerrado em: ${formatarDataHoraCompleta(rifa.finishedAt)}`;
+
+                bannerGanhador.classList.remove('hidden');
+                btnAleatorio.classList.add('hidden');
+            } else {
+                badgeStatus.textContent = '● Sorteio Ativo';
+                badgeStatus.className = 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 text-[11px] font-extrabold uppercase px-3 py-1 rounded-full';
+
+                bannerGanhador.classList.add('hidden');
+                btnAleatorio.classList.remove('hidden');
+            }
+
+            renderizarGradeCotas();
+            atualizarCarrinhoFlutuante();
+        }
+
+        function renderizarGradeCotas() {
+            const rifa = getRifaAtiva();
+            const grid = document.getElementById('grid-cotas');
+            const digitos = Math.max(2, String(rifa.totalQuotas).length);
+            const isFinished = rifa.status === 'finished';
+            const winnerNum = (isFinished && rifa.winner) ? rifa.winner.number : null;
+
+            let disp = 0, res = 0, pagas = 0, sel = 0;
+            rifa.quotas.forEach(q => {
+                if (q.status === 'available') {
+                    disp++;
+                    if (q.selected) sel++;
+                } else if (q.status === 'reserved') {
+                    res++;
+                } else if (q.status === 'paid') {
+                    pagas++;
+                }
+            });
+
+            // Atualiza contadores e progresso
+            document.getElementById('qtd-todas').textContent = rifa.totalQuotas;
+            document.getElementById('qtd-disponiveis').textContent = disp;
+            document.getElementById('qtd-reservadas').textContent = res;
+            document.getElementById('qtd-pagas').textContent = pagas;
+
+            const pct = rifa.totalQuotas > 0 ? Math.round((pagas / rifa.totalQuotas) * 100) : 0;
+            document.getElementById('vitrine-progresso-texto').textContent = `${pct}% vendido (${pagas}/${rifa.totalQuotas} pagas)`;
+            document.getElementById('vitrine-progresso-barra').style.width = `${pct}%`;
+
+            // Mostra botão limpar seleção se houver cotas selecionadas
+            const wrapLimpar = document.getElementById('wrap-limpar-selecao');
+            if (!isFinished && sel > 0) {
+                wrapLimpar.classList.remove('hidden');
+                wrapLimpar.classList.add('flex');
+            } else {
+                wrapLimpar.classList.add('hidden');
+                wrapLimpar.classList.remove('flex');
+            }
+
+            // Filtra cotas
+            const filtradas = rifa.quotas.filter(q => {
+                if (filtroAtual === 'disponiveis') return q.status === 'available';
+                if (filtroAtual === 'reservadas') return q.status === 'reserved';
+                if (filtroAtual === 'pagas') return q.status === 'paid';
+                return true;
+            });
+
+            if (filtradas.length === 0) {
+                grid.innerHTML = `<p class="col-span-full text-center text-xs text-slate-500 py-8">Nenhuma cota encontrada neste filtro.</p>`;
+                return;
+            }
+
+            grid.innerHTML = '';
+            filtradas.forEach(q => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                const numFmt = String(q.number).padStart(digitos, '0');
+                const isWinner = (winnerNum === q.number);
+
+                let cls = 'btn-cota font-extrabold text-sm flex flex-col items-center justify-center border ';
+
+                if (isWinner) {
+                    cls += 'bg-gradient-to-b from-amber-300 to-yellow-500 border-amber-200 text-slate-950 shadow-lg ring-2 ring-amber-300';
+                    btn.innerHTML = `<span class="text-[10px] leading-none">🏆</span><span>${numFmt}</span>`;
+                    btn.title = `Cota #${numFmt} - Ganhadora Oficial (${rifa.winner.name})`;
+                } else if (isFinished) {
+                    cls += 'opacity-60 cursor-not-allowed ';
+                    cls += q.status === 'paid'
+                        ? 'bg-rose-900/70 border-rose-700 text-rose-200'
+                        : 'bg-slate-800 border-slate-700 text-slate-500';
+                    btn.textContent = numFmt;
+                } else if (q.status === 'available' && !q.selected) {
+                    cls += 'bg-emerald-500/15 border-emerald-500/60 text-emerald-300 hover:bg-emerald-500/25 cursor-pointer';
+                    btn.textContent = numFmt;
+                } else if (q.status === 'available' && q.selected) {
+                    cls += 'bg-blue-600 border-blue-400 text-white shadow-md ring-2 ring-blue-400/50 cursor-pointer';
+                    btn.textContent = numFmt;
+                } else if (q.status === 'reserved') {
+                    cls += 'bg-amber-500/20 border-amber-400/70 text-amber-300 hover:bg-amber-500/30 cursor-pointer';
+                    btn.innerHTML = `<span>${numFmt}</span><span class="text-[9px] leading-none">🕒</span>`;
+                    btn.title = `Reservada por ${obterPrimeiroNomeEIniciais(q.buyerName)}`;
+                } else if (q.status === 'paid') {
+                    const primeiroNome = (q.buyerName || 'Pago').split(' ')[0];
+                    cls += 'bg-rose-600/85 border-rose-500 text-white hover:bg-rose-600 cursor-pointer';
+                    btn.textContent = numFmt;
+                    btn.title = `Paga por ${primeiroNome}`;
+                }
+
+                btn.className = cls;
+                btn.onclick = () => clicarCota(q.number);
+                grid.appendChild(btn);
+            });
+        }
+
+        /* ---------------------------------------------------------------------
+           4. INTERAÇÃO COM COTAS, FILTROS E NÚMERO ALEATÓRIO
+           --------------------------------------------------------------------- */
+        function selecionarRifa(id) {
+            state.activeRaffleId = id;
+            salvarEstado();
+            renderizarInterface();
+        }
+
+        function setFiltro(novoFiltro) {
+            filtroAtual = novoFiltro;
+            const estilos = {
+                todas: ['bg-white text-slate-950', 'bg-slate-800 text-slate-300 border border-slate-700'],
+                disponiveis: ['bg-emerald-500 text-slate-950', 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30'],
+                reservadas: ['bg-amber-400 text-slate-950', 'bg-amber-500/15 text-amber-300 border border-amber-500/30'],
+                pagas: ['bg-rose-500 text-white', 'bg-rose-500/15 text-rose-300 border border-rose-500/30']
+            };
+
+            Object.keys(estilos).forEach(key => {
+                const el = document.getElementById(`filtro-${key}`);
+                const ativo = key === novoFiltro;
+                el.className = `px-3 py-1.5 rounded-xl text-xs font-extrabold transition ${ativo ? estilos[key][0] : estilos[key][1]}`;
+            });
+
+            renderizarGradeCotas();
+        }
+
+        function clicarCota(numero) {
+            const rifa = getRifaAtiva();
+            if (rifa.status === 'finished') {
+                mostrarToast('🏆 Esta rifa já foi encerrada! Confira o ganhador no banner dourado acima.', 'aviso');
+                return;
+            }
+
+            const cota = rifa.quotas.find(q => q.number === numero);
+            if (!cota) return;
+
+            const digitos = Math.max(2, String(rifa.totalQuotas).length);
+            const numFmt = String(cota.number).padStart(digitos, '0');
+
+            if (cota.status === 'available') {
+                cota.selected = !cota.selected;
+                salvarEstado();
+                renderizarGradeCotas();
+                atualizarCarrinhoFlutuante();
+            } else if (cota.status === 'reserved') {
+                mostrarToast(`🕒 Cota <strong>#${numFmt}</strong> reservada por <strong>${obterPrimeiroNomeEIniciais(cota.buyerName)}</strong> (aguardando Pix).`, 'aviso');
+            } else if (cota.status === 'paid') {
+                mostrarToast(`🔒 Cota <strong>#${numFmt}</strong> já confirmada como PAGA por <strong>${obterPrimeiroNomeEIniciais(cota.buyerName)}</strong>.`, 'erro');
+            }
+        }
+
+        function selecionarCotaAleatoria() {
+            const rifa = getRifaAtiva();
+            if (rifa.status === 'finished') return;
+
+            const livres = rifa.quotas.filter(q => q.status === 'available' && !q.selected);
+            if (livres.length === 0) {
+                mostrarToast('⚠️ Não há mais cotas disponíveis para seleção.', 'aviso');
+                return;
+            }
+
+            const sorteada = livres[Math.floor(Math.random() * livres.length)];
+            sorteada.selected = true;
+            const digitos = Math.max(2, String(rifa.totalQuotas).length);
+
+            salvarEstado();
+            renderizarGradeCotas();
+            atualizarCarrinhoFlutuante();
+            mostrarToast(`🎲 Cota aleatória <strong>#${String(sorteada.number).padStart(digitos, '0')}</strong> adicionada ao seu carrinho!`, 'sucesso');
+        }
+
+        function limparCotasSelecionadas() {
+            const rifa = getRifaAtiva();
+            rifa.quotas.forEach(q => { q.selected = false; });
+            salvarEstado();
+            renderizarGradeCotas();
+            atualizarCarrinhoFlutuante();
+        }
+
+        /* ---------------------------------------------------------------------
+           5. CARRINHO FLUTUANTE E CHECKOUT PIX (10 MINUTOS)
+           --------------------------------------------------------------------- */
+        function atualizarCarrinhoFlutuante() {
+            const rifa = getRifaAtiva();
+            const barra = document.getElementById('barra-carrinho');
+
+            if (rifa.status === 'finished') {
+                barra.classList.add('hidden');
+                return;
+            }
+
+            const selecionadas = rifa.quotas.filter(q => q.status === 'available' && q.selected);
+            if (selecionadas.length === 0) {
+                barra.classList.add('hidden');
+                return;
+            }
+
+            const digitos = Math.max(2, String(rifa.totalQuotas).length);
+            const listaTexto = selecionadas.map(q => String(q.number).padStart(digitos, '0')).join(', ');
+            const total = selecionadas.length * rifa.price;
+
+            document.getElementById('carrinho-qtd').textContent = selecionadas.length;
+            document.getElementById('carrinho-lista').textContent = listaTexto;
+            document.getElementById('carrinho-total').textContent = formatarMoeda(total);
+            barra.classList.remove('hidden');
+        }
+
+        function abrirModalCheckout() {
+            const rifa = getRifaAtiva();
+            const selecionadas = rifa.quotas.filter(q => q.status === 'available' && q.selected);
+            if (selecionadas.length === 0) return;
+
+            const digitos = Math.max(2, String(rifa.totalQuotas).length);
+            document.getElementById('etapa1-cotas').textContent = selecionadas.map(q => String(q.number).padStart(digitos, '0')).join(', ');
+            document.getElementById('etapa1-total').textContent = formatarMoeda(selecionadas.length * rifa.price);
+
+            document.getElementById('checkout-etapa-1').classList.remove('hidden');
+            document.getElementById('checkout-etapa-2').classList.add('hidden');
+            document.getElementById('modal-checkout').classList.remove('hidden');
+            setTimeout(() => document.getElementById('checkout-nome').focus(), 50);
+        }
+
+        function fecharModalCheckout() {
+            document.getElementById('modal-checkout').classList.add('hidden');
+        }
+
+        function confirmarReservaPix(evento) {
+            evento.preventDefault();
+            const rifa = getRifaAtiva();
+            const nome = document.getElementById('checkout-nome').value.trim();
+            const fone = document.getElementById('checkout-whatsapp').value.trim();
+            if (!nome || !fone) return;
+
+            const selecionadas = rifa.quotas.filter(q => q.status === 'available' && q.selected);
+            if (selecionadas.length === 0) {
+                fecharModalCheckout();
+                return;
+            }
+
+            const expiraEm = Date.now() + (RESERVA_SEGUNDOS * 1000);
+            const numerosReservados = [];
+
+            selecionadas.forEach(q => {
+                q.status = 'reserved';
+                q.selected = false;
+                q.buyerName = nome;
+                q.buyerPhone = fone;
+                q.expiresAt = expiraEm;
+                numerosReservados.push(q.number);
+            });
+
+            reservaEmCheckout = {
+                raffleId: rifa.id,
+                numbers: numerosReservados,
+                name: nome,
+                phone: fone,
+                total: numerosReservados.length * rifa.price,
+                expiresAt: expiraEm
+            };
+
+            salvarEstado();
+            renderizarInterface();
+
+            // Preenche Etapa 2 (Pagamento Pix)
+            const digitos = Math.max(2, String(rifa.totalQuotas).length);
+            document.getElementById('etapa2-nome').textContent = nome;
+            document.getElementById('etapa2-cotas').textContent = numerosReservados.map(n => String(n).padStart(digitos, '0')).join(', ');
+            document.getElementById('etapa2-beneficiario').textContent = state.pixConfig.beneficiario || 'Organizador Oficial';
+            document.getElementById('etapa2-total').textContent = formatarMoeda(reservaEmCheckout.total);
+            document.getElementById('etapa2-tipo-chave').textContent = state.pixConfig.tipo || 'E-mail';
+            document.getElementById('etapa2-chave-pix').value = state.pixConfig.chave || 'pix-teste@suarifa.com.br';
+
+            document.getElementById('checkout-etapa-1').classList.add('hidden');
+            document.getElementById('checkout-etapa-2').classList.remove('hidden');
+            iniciarCronometroPix();
+        }
+
+        function iniciarCronometroPix() {
+            if (timerInterval) clearInterval(timerInterval);
+
+            const tick = () => {
+                if (!reservaEmCheckout) {
+                    clearInterval(timerInterval);
+                    return;
+                }
+                const restanteMs = reservaEmCheckout.expiresAt - Date.now();
+                if (restanteMs <= 0) {
+                    clearInterval(timerInterval);
+                    reservaEmCheckout = null;
+                    fecharModalCheckout();
+                    verificarReservasExpiradas();
+                    mostrarToast('⏰ Tempo de 10 minutos expirado! Suas cotas voltaram a ficar disponíveis.', 'aviso');
+                    return;
+                }
+                const segTotal = Math.ceil(restanteMs / 1000);
+                const min = String(Math.floor(segTotal / 60)).padStart(2, '0');
+                const seg = String(segTotal % 60).padStart(2, '0');
+                document.getElementById('pix-cronometro').textContent = `${min}:${seg}`;
+            };
+
+            tick();
+            timerInterval = setInterval(tick, 1000);
+        }
+
+        function copiarChavePix() {
+            const input = document.getElementById('etapa2-chave-pix');
+            input.select();
+            input.setSelectionRange(0, 99999);
+            try {
+                document.execCommand('copy');
+            } catch (e) {
+                if (navigator.clipboard) navigator.clipboard.writeText(input.value);
+            }
+
+            const btn = document.getElementById('btn-copiar-chave');
+            const original = btn.textContent;
+            btn.textContent = '✓ Copiado!';
+            btn.classList.add('bg-emerald-600', 'border-emerald-500');
+            setTimeout(() => {
+                btn.textContent = original;
+                btn.classList.remove('bg-emerald-600', 'border-emerald-500');
+            }, 2000);
+        }
+
+        function simularPagamentoAprovado() {
+            if (!reservaEmCheckout) return;
+            if (timerInterval) clearInterval(timerInterval);
+
+            const rifa = state.raffles.find(r => r.id === reservaEmCheckout.raffleId);
+            const digitos = rifa ? Math.max(2, String(rifa.totalQuotas).length) : 2;
+            const cotasFmt = reservaEmCheckout.numbers.map(n => String(n).padStart(digitos, '0')).join(', ');
+            const comprador = reservaEmCheckout.name;
+
+            if (rifa) {
+                reservaEmCheckout.numbers.forEach(num => {
+                    const q = rifa.quotas.find(item => item.number === num);
+                    if (q) {
+                        q.status = 'paid';
+                        q.expiresAt = null;
+                    }
+                });
+            }
+
+            reservaEmCheckout = null;
+            fecharModalCheckout();
+            salvarEstado();
+            renderizarInterface();
+            mostrarToast(`🎉 Pagamento Pix aprovado! Cotas <strong>${cotasFmt}</strong> confirmadas para <strong>${comprador}</strong>.`, 'sucesso');
+        }
+
+        function cancelarReservaAtual() {
+            if (!reservaEmCheckout) return;
+            if (timerInterval) clearInterval(timerInterval);
+
+            const rifa = state.raffles.find(r => r.id === reservaEmCheckout.raffleId);
+            if (rifa) {
+                reservaEmCheckout.numbers.forEach(num => {
+                    const q = rifa.quotas.find(item => item.number === num);
+                    if (q && q.status === 'reserved') {
+                        q.status = 'available';
+                        q.buyerName = '';
+                        q.buyerPhone = '';
+                        q.expiresAt = null;
+                    }
+                });
+            }
+
+            reservaEmCheckout = null;
+            fecharModalCheckout();
+            salvarEstado();
+            renderizarInterface();
+            mostrarToast('🔓 Reserva cancelada e cotas liberadas.', 'aviso');
+        }
+
+        function enviarComprovanteWhats() {
+            if (!reservaEmCheckout) return;
+            const rifa = state.raffles.find(r => r.id === reservaEmCheckout.raffleId) || getRifaAtiva();
+            const digitos = Math.max(2, String(rifa.totalQuotas).length);
+            const cotasFmt = reservaEmCheckout.numbers.map(n => String(n).padStart(digitos, '0')).join(', ');
+            const telAdmin = (state.pixConfig.whatsapp || '').replace(/\D/g, '');
+
+            const texto = encodeURIComponent(
+                `Olá! Realizei o Pix de ${formatarMoeda(reservaEmCheckout.total)} na *${rifa.title}*.\n` +
+                `Participante: *${reservaEmCheckout.name}*\n` +
+                `Cotas: *${cotasFmt}*\n` +
+                `Segue meu comprovante:`
+            );
+            const link = telAdmin.length >= 10 ? `https://wa.me/55${telAdmin}?text=${texto}` : `https://wa.me/?text=${texto}`;
+            window.open(link, '_blank');
+        }
+
+        /* ---------------------------------------------------------------------
+           6. PAINEL ADMINISTRATIVO (5 ABAS)
+           --------------------------------------------------------------------- */
+        function abrirModalLogin() {
+            document.getElementById('login-senha-input').value = '';
+            document.getElementById('modal-login').classList.remove('hidden');
+            setTimeout(() => document.getElementById('login-senha-input').focus(), 50);
+        }
+
+        function fecharModalLogin() {
+            document.getElementById('modal-login').classList.add('hidden');
+        }
+
+        function autenticarAdmin(evento) {
+            evento.preventDefault();
+            const digitada = document.getElementById('login-senha-input').value.trim();
+            if (digitada === state.adminPassword) {
+                isAdmin = true;
+                fecharModalLogin();
+                renderizarInterface();
+                mostrarToast('🔓 Painel Administrativo desbloqueado!', 'sucesso');
+            } else {
+                mostrarToast('❌ Senha incorreta! Tente novamente.', 'erro');
+            }
+        }
+
+        function sairModoAdmin() {
+            isAdmin = false;
+            renderizarInterface();
+            mostrarToast('👤 Você saiu do modo administrador.', 'aviso');
+        }
+
+        function mudarAbaAdmin(aba) {
+            abaAdmin = aba;
+            const lista = ['geral', 'ganhador', 'data', 'pix', 'seguranca'];
+            lista.forEach(nome => {
+                const btn = document.getElementById(`admin-tab-${nome}`);
+                const pane = document.getElementById(`admin-pane-${nome}`);
+                if (nome === aba) {
+                    btn.className = 'px-3 py-1.5 rounded-lg text-xs font-extrabold transition bg-emerald-500 text-slate-950';
+                    pane.classList.remove('hidden');
+                } else {
+                    btn.className = 'px-3 py-1.5 rounded-lg text-xs font-extrabold transition text-slate-400 hover:text-white';
+                    pane.classList.add('hidden');
+                }
+            });
+            preencherInputsAdmin();
+        }
+
+        function preencherInputsAdmin() {
+            const rifa = getRifaAtiva();
+            if (!rifa) return;
+
+            document.getElementById('edit-titulo').value = rifa.title;
+            document.getElementById('edit-premio').value = rifa.prize;
+            document.getElementById('edit-preco').value = rifa.price;
+            document.getElementById('input-data-sorteio').value = rifa.drawDate || '';
+
+            document.getElementById('pix-tipo').value = state.pixConfig.tipo || 'E-mail';
+            document.getElementById('pix-chave').value = state.pixConfig.chave || '';
+            document.getElementById('pix-beneficiario').value = state.pixConfig.beneficiario || '';
+            document.getElementById('pix-whatsapp').value = state.pixConfig.whatsapp || '';
+
+            // Aba Ganhador
+            const boxAtivo = document.getElementById('box-sorteio-ativo');
+            const boxEncerrado = document.getElementById('box-sorteio-encerrado');
+            if (rifa.status === 'finished' && rifa.winner) {
+                boxAtivo.classList.add('hidden');
+                boxEncerrado.classList.remove('hidden');
+                const digitos = Math.max(2, String(rifa.totalQuotas).length);
+                document.getElementById('texto-resumo-encerrado').textContent =
+                    `Cota #${String(rifa.winner.number).padStart(digitos, '0')} — ${rifa.winner.name}`;
+            } else {
+                boxAtivo.classList.remove('hidden');
+                boxEncerrado.classList.add('hidden');
+                document.getElementById('input-bolinha-sorteada').max = rifa.totalQuotas;
+            }
+        }
+
+        // Aba 1: Criar, Editar, Excluir e Baixa Manual
+        function criarNovaRifa(evento) {
+            evento.preventDefault();
+            const titulo = document.getElementById('nova-titulo').value.trim();
+            const premio = document.getElementById('nova-premio').value.trim();
+            const preco = parseFloat(document.getElementById('nova-preco').value) || 10;
+            const qtd = parseInt(document.getElementById('nova-qtd').value, 10) || 100;
+
+            const cotas = [];
+            for (let i = 1; i <= qtd; i++) {
+                cotas.push({
+                    number: i,
+                    status: 'available',
+                    selected: false,
+                    buyerName: '',
+                    buyerPhone: '',
+                    expiresAt: null
+                });
+            }
+
+            const nova = {
+                id: Date.now(),
+                title: titulo,
+                prize: premio,
+                price: preco,
+                totalQuotas: qtd,
+                drawDate: '',
+                status: 'active',
+                finishedAt: null,
+                winner: null,
+                quotas: cotas
+            };
+
+            state.raffles.push(nova);
+            state.activeRaffleId = nova.id;
+
+            document.getElementById('nova-titulo').value = '';
+            document.getElementById('nova-premio').value = '';
+
+            salvarEstado();
+            renderizarInterface();
+            mostrarToast(`🎉 Rifa <strong>"${titulo}"</strong> lançada com ${qtd} cotas!`, 'sucesso');
+        }
+
+        function salvarEdicaoRifaAtiva() {
+            const rifa = getRifaAtiva();
+            rifa.title = document.getElementById('edit-titulo').value || 'Rifa Digital';
+            rifa.prize = document.getElementById('edit-premio').value || 'Prêmio';
+            rifa.price = parseFloat(document.getElementById('edit-preco').value) || 1;
+            salvarEstado();
+            renderizarInterface();
+        }
+
+        function excluirRifaAtual() {
+            if (state.raffles.length <= 1) {
+                mostrarToast('⚠️ Crie outra rifa antes de excluir a única campanha ativa.', 'aviso');
+                return;
+            }
+            const rifa = getRifaAtiva();
+            state.raffles = state.raffles.filter(r => r.id !== rifa.id);
+            state.activeRaffleId = state.raffles[0].id;
+            salvarEstado();
+            renderizarInterface();
+            mostrarToast('🗑️ Rifa removida com sucesso.', 'sucesso');
+        }
+
+        function adminMarcarCotaPaga() {
+            const rifa = getRifaAtiva();
+            const num = parseInt(document.getElementById('admin-cota-num').value, 10);
+            const nome = document.getElementById('admin-cota-nome').value.trim();
+            const cota = rifa.quotas.find(q => q.number === num);
+
+            if (!cota) {
+                mostrarToast(`⚠️ Informe um número de cota válido (1 a ${rifa.totalQuotas}).`, 'erro');
+                return;
+            }
+
+            cota.status = 'paid';
+            cota.selected = false;
+            cota.expiresAt = null;
+            if (nome) cota.buyerName = nome;
+            else if (!cota.buyerName) cota.buyerName = 'Comprador Direto';
+
+            document.getElementById('admin-cota-num').value = '';
+            document.getElementById('admin-cota-nome').value = '';
+            salvarEstado();
+            renderizarInterface();
+            mostrarToast(`✓ Cota #${num} marcada como PAGA para ${cota.buyerName}!`, 'sucesso');
+        }
+
+        function adminLiberarCota() {
+            const rifa = getRifaAtiva();
+            const num = parseInt(document.getElementById('admin-cota-num').value, 10);
+            const cota = rifa.quotas.find(q => q.number === num);
+
+            if (!cota) {
+                mostrarToast(`⚠️ Informe um número de cota válido (1 a ${rifa.totalQuotas}).`, 'erro');
+                return;
+            }
+
+            cota.status = 'available';
+            cota.selected = false;
+            cota.buyerName = '';
+            cota.buyerPhone = '';
+            cota.expiresAt = null;
+
+            document.getElementById('admin-cota-num').value = '';
+            salvarEstado();
+            renderizarInterface();
+            mostrarToast(`🔓 Cota #${num} liberada novamente!`, 'aviso');
+        }
+
+        // Aba 2: Ganhador & Encerramento
+        function atualizarPreviewSorteio() {
+            const rifa = getRifaAtiva();
+            const num = parseInt(document.getElementById('input-bolinha-sorteada').value, 10);
+            const preview = document.getElementById('preview-sorteio-box');
+            const wrapNome = document.getElementById('wrap-avulso-nome');
+            const wrapFone = document.getElementById('wrap-avulso-fone');
+
+            if (!num || num < 1 || num > rifa.totalQuotas) {
+                wrapNome.classList.add('hidden');
+                wrapFone.classList.add('hidden');
+                preview.innerHTML = `Digite um número entre <strong>1</strong> e <strong>${rifa.totalQuotas}</strong>.`;
+                return;
+            }
+
+            const cota = rifa.quotas.find(q => q.number === num);
+            const digitos = Math.max(2, String(rifa.totalQuotas).length);
+            const numFmt = String(num).padStart(digitos, '0');
+
+            if (cota && (cota.status === 'paid' || cota.status === 'reserved')) {
+                wrapNome.classList.add('hidden');
+                wrapFone.classList.add('hidden');
+                preview.innerHTML = `
+                    <span class="text-emerald-400 font-black block">✅ COTA #${numFmt} ENCONTRADA (${cota.status === 'paid' ? 'PAGA' : 'RESERVADA'})</span>
+                    <span class="text-white font-bold">Comprador: ${cota.buyerName}</span> • <span>WhatsApp: ${cota.buyerPhone || 'Não informado'}</span>
+                `;
+            } else {
+                wrapNome.classList.remove('hidden');
+                wrapFone.classList.remove('hidden');
+                preview.innerHTML = `
+                    <span class="text-amber-300 font-black block">⚠️ COTA #${numFmt} NÃO FOI VENDIDA NO SITE</span>
+                    <span>Preencha o nome do ganhador acima para registrar manualmente.</span>
+                `;
+            }
+        }
+
+        function confirmarGanhadorEEncerrar() {
+            const rifa = getRifaAtiva();
+            const num = parseInt(document.getElementById('input-bolinha-sorteada').value, 10);
+
+            if (!num || num < 1 || num > rifa.totalQuotas) {
+                mostrarToast(`⚠️ Digite um número válido entre 1 e ${rifa.totalQuotas}.`, 'erro');
+                return;
+            }
+
+            const cota = rifa.quotas.find(q => q.number === num);
+            let winnerName = '';
+            let winnerPhone = '';
+
+            if (cota && (cota.status === 'paid' || cota.status === 'reserved')) {
+                winnerName = cota.buyerName;
+                winnerPhone = cota.buyerPhone;
+                cota.status = 'paid';
+                cota.expiresAt = null;
+            } else {
+                winnerName = document.getElementById('input-avulso-nome').value.trim();
+                winnerPhone = document.getElementById('input-avulso-fone').value.trim();
+                if (!winnerName) {
+                    mostrarToast('⚠️ Informe o nome do ganhador para esta cota avulsa.', 'aviso');
+                    return;
+                }
+            }
+
+            // Libera seleções e reservas pendentes restantes
+            rifa.quotas.forEach(q => {
+                q.selected = false;
+                if (q.status === 'reserved') {
+                    q.status = 'available';
+                    q.buyerName = '';
+                    q.buyerPhone = '';
+                    q.expiresAt = null;
+                }
+            });
+
+            rifa.status = 'finished';
+            rifa.finishedAt = new Date().toISOString();
+            rifa.winner = {
+                number: num,
+                name: winnerName,
+                phone: winnerPhone
+            };
+
+            salvarEstado();
+            renderizarInterface();
+            mostrarToast(`🏆 Sorteio encerrado! Ganhador ${winnerName} destacado no banner dourado.`, 'sucesso');
+        }
+
+        function reabrirRifaAtual() {
+            const rifa = getRifaAtiva();
+            rifa.status = 'active';
+            rifa.finishedAt = null;
+            rifa.winner = null;
+            document.getElementById('input-bolinha-sorteada').value = '';
+            salvarEstado();
+            renderizarInterface();
+            mostrarToast('↩️ Rifa reaberta para ajustes.', 'aviso');
+        }
+
+        // Aba 3: Data do Sorteio
+        function salvarDataSorteio() {
+            const rifa = getRifaAtiva();
+            rifa.drawDate = document.getElementById('input-data-sorteio').value || '';
+            salvarEstado();
+            renderizarInterface();
+            mostrarToast('📅 Data do sorteio atualizada!', 'sucesso');
+        }
+
+        function limparDataSorteio() {
+            const rifa = getRifaAtiva();
+            rifa.drawDate = '';
+            document.getElementById('input-data-sorteio').value = '';
+            salvarEstado();
+            renderizarInterface();
+            mostrarToast('📅 Data removida.', 'aviso');
+        }
+
+        // Aba 4: Pagamento & Pix
+        function salvarConfigPix() {
+            state.pixConfig = {
+                tipo: document.getElementById('pix-tipo').value,
+                chave: document.getElementById('pix-chave').value.trim() || 'pix-teste@suarifa.com.br',
+                beneficiario: document.getElementById('pix-beneficiario').value.trim() || 'Organizador Oficial',
+                whatsapp: document.getElementById('pix-whatsapp').value.trim()
+            };
+            salvarEstado();
+            mostrarToast('💳 Configurações de Pix salvas com sucesso!', 'sucesso');
+        }
+
+        // Aba 5: Segurança & Senha
+        function salvarNovaSenhaAdmin(evento) {
+            evento.preventDefault();
+            const atual = document.getElementById('seg-senha-atual').value.trim();
+            const nova = document.getElementById('seg-nova-senha').value.trim();
+            const confirma = document.getElementById('seg-confirma-senha').value.trim();
+
+            if (atual !== state.adminPassword) {
+                mostrarToast('❌ A senha atual está incorreta.', 'erro');
+                return;
+            }
+            if (nova !== confirma) {
+                mostrarToast('❌ A confirmação da nova senha não coincide.', 'erro');
+                return;
+            }
+
+            state.adminPassword = nova;
+            salvarEstado();
+            document.getElementById('seg-senha-atual').value = '';
+            document.getElementById('seg-nova-senha').value = '';
+            document.getElementById('seg-confirma-senha').value = '';
+            mostrarToast('🔐 Nova senha do Admin salva com sucesso!', 'sucesso');
+        }
+
+        function restaurarSenhaPadrao() {
+            state.adminPassword = SENHA_INICIAL;
+            salvarEstado();
+            mostrarToast('🔄 Senha restaurada para o padrão: 123', 'aviso');
+        }
+
+        /* ---------------------------------------------------------------------
+           7. UTILITÁRIOS DE FORMATAÇÃO E NOTIFICAÇÕES
+           --------------------------------------------------------------------- */
+        function formatarMoeda(valor) {
+            return Number(valor).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+        }
+
+        function formatarDataPrevista(iso) {
+            if (!iso || !iso.includes('T')) return '📅 Data a definir';
+            const [data, hora] = iso.split('T');
+            const [ano, mes, dia] = data.split('-');
+            return `📅 Sorteio: ${dia}/${mes}/${ano} às ${hora.slice(0, 5)}`;
+        }
+
+        function formatarDataHoraCompleta(iso) {
+            if (!iso) return '--/--/---- às --:--';
+            const d = new Date(iso);
+            if (isNaN(d.getTime())) return '--/--/---- às --:--';
+            return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()} às ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+        }
+
+        function mascararTelefone(fone) {
+            if (!fone) return 'Privado';
+            return fone.replace(/(\d{4,5})[-\s]?(\d{4})$/, '****-$2');
+        }
+
+        function obterPrimeiroNomeEIniciais(nomeCompleto) {
+            if (!nomeCompleto) return 'Participante';
+            const partes = nomeCompleto.trim().split(/\s+/);
+            if (partes.length === 1) return partes[0];
+            const iniciais = partes.slice(1).map(p => p[0].toUpperCase() + '.').join(' ');
+            return `${partes[0]} ${iniciais}`;
+        }
+
+        function aplicarMascaraTelefone(input) {
+            let v = input.value.replace(/\D/g, '').slice(0, 11);
+            if (v.length > 6) {
+                v = v.replace(/^(\d{2})(\d{5})(\d{0,4})/, '($1) $2-$3');
+            } else if (v.length > 2) {
+                v = v.replace(/^(\d{2})(\d{0,5})/, '($1) $2');
+            } else if (v.length > 0) {
+                v = v.replace(/^(\d{0,2})/, '($1');
+            }
+            input.value = v;
+        }
+
+        let toastTimeout = null;
+        function mostrarToast(html, tipo) {
+            const toast = document.getElementById('toast-aviso');
+            toast.innerHTML = html;
+            toast.className = 'fixed top-20 right-4 left-4 sm:left-auto sm:max-w-sm z-50 rounded-2xl p-4 shadow-2xl border text-xs sm:text-sm font-semibold animar-entrada ';
+
+            if (tipo === 'sucesso') {
+                toast.className += 'bg-emerald-950/95 border-emerald-500 text-emerald-200';
+            } else if (tipo === 'aviso') {
+                toast.className += 'bg-amber-950/95 border-amber-400 text-amber-200';
+            } else {
+                toast.className += 'bg-rose-950/95 border-rose-500 text-rose-200';
+            }
+
+            if (toastTimeout) clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toast.classList.add('hidden');
+            }, 4000);
+        }
+
+        /* ---------------------------------------------------------------------
+           8. INICIALIZAÇÃO
+           --------------------------------------------------------------------- */
+        function init() {
+            carregarEstado();
+            renderizarInterface();
+
+            setInterval(() => {
+                verificarReservasExpiradas();
+                limparRifasEncerradasAntigas();
+            }, 1000);
+        }
+
+        document.addEventListener('DOMContentLoaded', init);
+        init();
+    </script>
+</body>
+</html>
