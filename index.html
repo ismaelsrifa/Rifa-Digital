@@ -519,4 +519,1043 @@
           </div>
 
           <div id="cards-financeiro" class="grid grid-cols-1 sm:grid-cols-3 gap-3"></div>
-          <div id="detalhe-financeiro-rifas" class="space-y-2 pt-2 border-t border
+          <div id="detalhe-financeiro-rifas" class="space-y-2 pt-2 border-t border-zinc-800"></div>
+        </div>
+      </div>
+
+      <!-- ADMIN ABA 4: CONFIGURAÇÕES -->
+      <div id="admin-view-config" class="hidden space-y-4">
+        <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-4 space-y-3">
+          <h3 class="font-extrabold text-sm text-white">Dados de Recebimento & Acesso</h3>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-bold text-zinc-400 mb-1">Nome do Site / Banca</label>
+              <input id="cfg-nome-site" type="text" class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2 text-xs text-white" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-zinc-400 mb-1">WhatsApp para Comprovantes (com 55 + DDD)</label>
+              <input id="cfg-whatsapp" type="text" placeholder="Ex: 5511999998888" class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2 text-xs text-white" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-zinc-400 mb-1">Chave Pix (CPF, Celular, E-mail ou Aleatória)</label>
+              <input id="cfg-chave-pix" type="text" class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2 text-xs text-white" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-zinc-400 mb-1">Nome do Favorecido Pix</label>
+              <input id="cfg-favorecido-pix" type="text" class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2 text-xs text-white" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-zinc-400 mb-1">Nova Senha do Painel Admin</label>
+              <input id="cfg-senha-admin" type="text" class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2 text-xs text-white" />
+            </div>
+          </div>
+
+          <button type="button" onclick="window.salvarConfiguracoes()" class="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 font-black text-xs">
+            Salvar Configurações
+          </button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Toast de Notificação -->
+  <div id="toast" class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-[100] bg-zinc-800 border border-zinc-700 text-white px-4 py-2.5 rounded-xl shadow-2xl text-xs font-bold flex items-center gap-2">
+    <span id="toast-msg"></span>
+  </div>
+
+  <script>
+    // =========================================================
+    // CONEXÃO SUPABASE (PRODUÇÃO - TEMPO REAL)
+    // =========================================================
+    const SUPABASE_URL = 'https://iacdatcuhlapseybparo.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_ndtKXFeuEI6jQ-aIyK9DMA_iAqVMiHG';
+    const REGISTRO_ID = 'principal';
+
+    const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    // =========================================================
+    // ESTADO GLOBAL & DADOS INICIAIS
+    // =========================================================
+    function criarCotasIniciais(qtd) {
+      const pad = qtd >= 1000 ? 3 : 2;
+      const inicio = qtd >= 100 ? 0 : 1;
+      const fim = qtd >= 100 ? qtd - 1 : qtd;
+      const cotas = {};
+      for (let i = inicio; i <= fim; i++) {
+        const num = String(i).padStart(pad, '0');
+        cotas[num] = { status: 'livre', nome: '', telefone: '', reservadoEm: null };
+      }
+      return cotas;
+    }
+
+    const ESTADO_PADRAO = {
+      config: {
+        nomeSite: 'Rifa Digital Oficial',
+        chavePix: 'suachavepix@email.com',
+        favorecidoPix: 'Organizador Oficial',
+        whatsapp: '5511999999999',
+        senhaAdmin: '123',
+        comissaoPercentual: 15
+      },
+      rifas: [
+        {
+          id: 'rifa-demo-1',
+          titulo: 'Rifa Pix R$ 500,00 Relâmpago',
+          premio: 'R$ 500,00 na conta via Pix',
+          descricao: 'Sorteio ao vivo pelo WhatsApp assim que todas as cotas forem pagas!',
+          valorCota: 10.00,
+          qtdNumeros: 100,
+          status: 'ativa',
+          criadaEm: Date.now(),
+          encerradaEm: null,
+          ganhador: null,
+          cotas: criarCotasIniciais(100)
+        }
+      ]
+    };
+
+    let appState = JSON.parse(JSON.stringify(ESTADO_PADRAO));
+    let abaPublicaAtual = 'abertas';
+    let rifaSelecionadaId = null;
+    let adminRifaId = null;
+    let filtroCotaAtual = 'todos';
+    let carrinho = [];
+    let salvandoNoBanco = false;
+
+    // =========================================================
+    // SINCRONIZAÇÃO COM SUPABASE (LOAD, SAVE & REALTIME)
+    // =========================================================
+    function atualizarStatusConexao(online, texto) {
+      const dot = document.getElementById('status-sync-dot');
+      const label = document.getElementById('status-sync-text');
+      if (!dot || !label) return;
+      if (online) {
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+        label.textContent = texto || 'Ao vivo';
+        label.className = 'text-[11px] font-semibold text-emerald-400';
+      } else {
+        dot.className = 'w-2 h-2 rounded-full bg-amber-400 animate-pulse';
+        label.textContent = texto || 'Sincronizando...';
+        label.className = 'text-[11px] font-medium text-amber-400';
+      }
+    }
+
+    function limparHistoricoExpirado(dados) {
+      const seteDiasMs = 7 * 24 * 60 * 60 * 1000;
+      const agora = Date.now();
+      let alterou = false;
+      dados.rifas = (dados.rifas || []).filter(r => {
+        if (r.status === 'encerrada' && r.encerradaEm && (agora - r.encerradaEm > seteDiasMs)) {
+          alterou = true;
+          return false;
+        }
+        return true;
+      });
+      return alterou;
+    }
+
+    async function carregarEstadoInicial() {
+      try {
+        const { data, error } = await db
+          .from('rifa_estado')
+          .select('dados')
+          .eq('id', REGISTRO_ID)
+          .maybeSingle();
+
+        if (error) throw error;
+
+        if (data && data.dados) {
+          appState = data.dados;
+          if (!appState.config) appState.config = ESTADO_PADRAO.config;
+          if (!Array.isArray(appState.rifas)) appState.rifas = [];
+          const expirou = limparHistoricoExpirado(appState);
+          if (expirou) await salvarEstadoNoBanco();
+        } else {
+          await salvarEstadoNoBanco();
+        }
+
+        atualizarStatusConexao(true, 'Ao vivo');
+        sincronizarSelecoes();
+        renderTudo();
+      } catch (err) {
+        console.error('Erro ao carregar Supabase:', err);
+        atualizarStatusConexao(false, 'Reconectando...');
+        sincronizarSelecoes();
+        renderTudo();
+      }
+    }
+
+    async function salvarEstadoNoBanco() {
+      salvandoNoBanco = true;
+      atualizarStatusConexao(false, 'Salvando...');
+      try {
+        const { error } = await db
+          .from('rifa_estado')
+          .upsert({
+            id: REGISTRO_ID,
+            dados: appState,
+            atualizado_em: new Date().toISOString()
+          });
+        if (error) throw error;
+        atualizarStatusConexao(true, 'Ao vivo');
+      } catch (err) {
+        console.error('Erro ao salvar no Supabase:', err);
+        mostrarToast('⚠️ Falha de conexão. Tente novamente.');
+        atualizarStatusConexao(false, 'Erro de rede');
+      } finally {
+        salvandoNoBanco = false;
+      }
+    }
+
+    function iniciarRealtime() {
+      db.channel('rifa-realtime-channel')
+        .on(
+          'postgres_changes',
+          { event: '*', schema: 'public', table: 'rifa_estado', filter: `id=eq.${REGISTRO_ID}` },
+          (payload) => {
+            if (salvandoNoBanco) return;
+            if (payload.new && payload.new.dados) {
+              appState = payload.new.dados;
+              // Remove do carrinho números que acabaram de ser pegos por outra pessoa
+              const rifaAtiva = getRifaSelecionada();
+              if (rifaAtiva && carrinho.length > 0) {
+                const antes = carrinho.length;
+                carrinho = carrinho.filter(num => rifaAtiva.cotas[num]?.status === 'livre');
+                if (carrinho.length < antes) {
+                  mostrarToast('ℹ️ Algum número selecionado foi reservado agora.');
+                }
+              }
+              sincronizarSelecoes();
+              renderTudo();
+              atualizarStatusConexao(true, 'Ao vivo');
+            }
+          }
+        )
+        .subscribe((status) => {
+          if (status === 'SUBSCRIBED') {
+            atualizarStatusConexao(true, 'Ao vivo');
+          }
+        });
+    }
+
+    // =========================================================
+    // AUXILIARES DE ESTADO E FORMATAÇÃO
+    // =========================================================
+    function formatarMoeda(valor) {
+      return Number(valor || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    }
+
+    function mostrarToast(msg) {
+      const el = document.getElementById('toast');
+      const txt = document.getElementById('toast-msg');
+      if (!el || !txt) return;
+      txt.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => el.classList.add('hidden'), 3200);
+    }
+
+    function getRifasAtivas() {
+      return (appState.rifas || []).filter(r => r.status === 'ativa');
+    }
+
+    function getRifasEncerradas() {
+      return (appState.rifas || []).filter(r => r.status === 'encerrada');
+    }
+
+    function getRifaSelecionada() {
+      const ativas = getRifasAtivas();
+      if (ativas.length === 0) return null;
+      return ativas.find(r => r.id === rifaSelecionadaId) || ativas[0];
+    }
+
+    function sincronizarSelecoes() {
+      const ativas = getRifasAtivas();
+      if (ativas.length > 0 && !ativas.some(r => r.id === rifaSelecionadaId)) {
+        rifaSelecionadaId = ativas[0].id;
+      } else if (ativas.length === 0) {
+        rifaSelecionadaId = null;
+      }
+
+      const todas = appState.rifas || [];
+      if (todas.length > 0 && !todas.some(r => r.id === adminRifaId)) {
+        adminRifaId = todas[0].id;
+      }
+    }
+
+    // =========================================================
+    // RENDERIZAÇÃO PÚBLICA
+    // =========================================================
+    function renderTudo() {
+      document.getElementById('header-titulo').textContent = appState.config.nomeSite || 'Rifa Digital';
+      renderSeletorPublico();
+      renderRifaAtiva();
+      renderHistorico();
+      renderCarrinho();
+      if (!document.getElementById('painel-admin').classList.contains('hidden')) {
+        renderPainelAdmin();
+      }
+    }
+
+    window.mudarAbaPublica = function(aba) {
+      abaPublicaAtual = aba;
+      const btnAbertas = document.getElementById('tab-btn-abertas');
+      const btnHist = document.getElementById('tab-btn-historico');
+      const viewAbertas = document.getElementById('view-abertas');
+      const viewHist = document.getElementById('view-historico');
+
+      if (aba === 'abertas') {
+        btnAbertas.className = 'py-2 px-3 rounded-lg text-xs sm:text-sm font-bold transition-all bg-amber-500 text-zinc-950 shadow';
+        btnHist.className = 'py-2 px-3 rounded-lg text-xs sm:text-sm font-bold transition-all text-zinc-400 hover:text-white';
+        viewAbertas.classList.remove('hidden');
+        viewHist.classList.add('hidden');
+      } else {
+        btnHist.className = 'py-2 px-3 rounded-lg text-xs sm:text-sm font-bold transition-all bg-amber-500 text-zinc-950 shadow';
+        btnAbertas.className = 'py-2 px-3 rounded-lg text-xs sm:text-sm font-bold transition-all text-zinc-400 hover:text-white';
+        viewHist.classList.remove('hidden');
+        viewAbertas.classList.add('hidden');
+        document.getElementById('barra-carrinho').classList.add('hidden');
+      }
+      renderCarrinho();
+    };
+
+    function renderSeletorPublico() {
+      const ativas = getRifasAtivas();
+      const boxSeletor = document.getElementById('box-seletor-rifa');
+      const select = document.getElementById('seletor-rifa-publico');
+
+      if (ativas.length === 0) {
+        boxSeletor.classList.add('hidden');
+        return;
+      }
+
+      boxSeletor.classList.remove('hidden');
+      select.innerHTML = ativas.map(r => {
+        const selected = r.id === rifaSelecionadaId ? 'selected' : '';
+        return `<option value="${r.id}" ${selected}>🎟️ ${r.titulo} — ${formatarMoeda(r.valorCota)}</option>`;
+      }).join('');
+    }
+
+    window.selecionarRifaPublica = function(id) {
+      rifaSelecionadaId = id;
+      carrinho = [];
+      filtroCotaAtual = 'todos';
+      renderRifaAtiva();
+      renderCarrinho();
+    };
+
+    function renderRifaAtiva() {
+      const rifa = getRifaSelecionada();
+      const semRifas = document.getElementById('sem-rifas-abertas');
+      const container = document.getElementById('container-rifa-ativa');
+
+      if (!rifa) {
+        semRifas.classList.remove('hidden');
+        container.classList.add('hidden');
+        return;
+      }
+
+      semRifas.classList.add('hidden');
+      container.classList.remove('hidden');
+
+      document.getElementById('rifa-titulo').textContent = rifa.titulo;
+      document.getElementById('rifa-premio').textContent = `Prêmio: ${rifa.premio}`;
+      document.getElementById('rifa-valor').textContent = formatarMoeda(rifa.valorCota);
+      document.getElementById('rifa-descricao').textContent = rifa.descricao || '';
+
+      const entradas = Object.entries(rifa.cotas);
+      const total = entradas.length;
+      let livres = 0, reserv = 0, pagos = 0;
+
+      entradas.forEach(([, info]) => {
+        if (info.status === 'livre') livres++;
+        else if (info.status === 'reservado') reserv++;
+        else if (info.status === 'pago') pagos++;
+      });
+
+      const pct = total > 0 ? Math.round(((reserv + pagos) / total) * 100) : 0;
+      document.getElementById('rifa-progresso-texto').textContent = `${pct}% preenchido`;
+      document.getElementById('rifa-contagem-texto').textContent = `${livres} livres • ${reserv} reserv. • ${pagos} pagos`;
+      document.getElementById('rifa-progresso-barra').style.width = `${pct}%`;
+
+      document.getElementById('count-todos').textContent = total;
+      document.getElementById('count-livre').textContent = livres;
+      document.getElementById('count-reservado').textContent = reserv;
+      document.getElementById('count-pago').textContent = pagos;
+
+      // Atualiza estilo dos botões de filtro
+      document.querySelectorAll('.filtro-cota-btn').forEach(btn => {
+        const f = btn.getAttribute('data-filtro');
+        if (f === filtroCotaAtual) {
+          btn.classList.add('ring-2', 'ring-amber-400');
+        } else {
+          btn.classList.remove('ring-2', 'ring-amber-400');
+        }
+      });
+
+      const grid = document.getElementById('grid-cotas');
+      const numerosOrdenados = Object.keys(rifa.cotas).sort();
+
+      grid.innerHTML = numerosOrdenados
+        .filter(num => filtroCotaAtual === 'todos' || rifa.cotas[num].status === filtroCotaAtual)
+        .map(num => {
+          const info = rifa.cotas[num];
+          const selecionado = carrinho.includes(num);
+
+          if (info.status === 'pago') {
+            return `
+              <button type="button" disabled title="Pago por ${info.nome}" class="cota-btn py-2.5 rounded-xl bg-rose-500/15 border border-rose-500/40 text-rose-400/70 font-bold text-xs sm:text-sm cursor-not-allowed line-through">
+                ${num}
+              </button>
+            `;
+          }
+          if (info.status === 'reservado') {
+            return `
+              <button type="button" disabled title="Reservado por ${info.nome}" class="cota-btn py-2.5 rounded-xl bg-amber-500/15 border border-amber-500/40 text-amber-300/80 font-bold text-xs sm:text-sm cursor-not-allowed">
+                ${num}
+              </button>
+            `;
+          }
+          if (selecionado) {
+            return `
+              <button type="button" onclick="window.toggleCota('${num}')" class="cota-btn py-2.5 rounded-xl bg-emerald-500 border border-emerald-300 text-zinc-950 font-black text-xs sm:text-sm shadow-md shadow-emerald-500/25">
+                ${num}
+              </button>
+            `;
+          }
+          return `
+            <button type="button" onclick="window.toggleCota('${num}')" class="cota-btn py-2.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-700/90 text-zinc-100 font-bold text-xs sm:text-sm">
+              ${num}
+            </button>
+          `;
+        }).join('');
+    }
+
+    window.filtrarCotas = function(filtro) {
+      filtroCotaAtual = filtro;
+      renderRifaAtiva();
+    };
+
+    window.toggleCota = function(num) {
+      const rifa = getRifaSelecionada();
+      if (!rifa || rifa.cotas[num]?.status !== 'livre') return;
+
+      const idx = carrinho.indexOf(num);
+      if (idx >= 0) {
+        carrinho.splice(idx, 1);
+      } else {
+        carrinho.push(num);
+        carrinho.sort();
+      }
+      renderRifaAtiva();
+      renderCarrinho();
+    };
+
+    window.escolherAleatorio = function(qtd) {
+      const rifa = getRifaSelecionada();
+      if (!rifa) return;
+
+      const disponiveis = Object.keys(rifa.cotas).filter(
+        num => rifa.cotas[num].status === 'livre' && !carrinho.includes(num)
+      );
+
+      if (disponiveis.length === 0) {
+        mostrarToast('Não há mais números livres disponíveis!');
+        return;
+      }
+
+      const pegar = Math.min(qtd, disponiveis.length);
+      for (let i = 0; i < pegar; i++) {
+        const randIdx = Math.floor(Math.random() * disponiveis.length);
+        const escolhido = disponiveis.splice(randIdx, 1)[0];
+        carrinho.push(escolhido);
+      }
+      carrinho.sort();
+      renderRifaAtiva();
+      renderCarrinho();
+      mostrarToast(`🎲 +${pegar} número(s) adicionado(s)!`);
+    };
+
+    window.limparCarrinho = function() {
+      carrinho = [];
+      renderRifaAtiva();
+      renderCarrinho();
+    };
+
+    function renderCarrinho() {
+      const barra = document.getElementById('barra-carrinho');
+      const rifa = getRifaSelecionada();
+
+      if (abaPublicaAtual !== 'abertas' || !rifa || carrinho.length === 0) {
+        barra.classList.add('hidden');
+        return;
+      }
+
+      barra.classList.remove('hidden');
+      const total = carrinho.length * Number(rifa.valorCota);
+      document.getElementById('carrinho-qtd').textContent = `${carrinho.length} ${carrinho.length === 1 ? 'cota' : 'cotas'}`;
+      document.getElementById('carrinho-total').textContent = formatarMoeda(total);
+      document.getElementById('carrinho-numeros-preview').textContent = `Números: ${carrinho.join(', ')}`;
+    }
+
+    function renderHistorico() {
+      const lista = document.getElementById('lista-historico-ganhadores');
+      const encerradas = getRifasEncerradas();
+
+      if (encerradas.length === 0) {
+        lista.innerHTML = `
+          <div class="bg-zinc-900/70 border border-zinc-800 rounded-2xl p-8 text-center space-y-2">
+            <div class="text-3xl">🏅</div>
+            <p class="text-sm font-bold text-zinc-300">Nenhum sorteio encerrado nos últimos 7 dias.</p>
+            <p class="text-xs text-zinc-500">Assim que um sorteio for finalizado, o ganhador aparecerá aqui!</p>
+          </div>
+        `;
+        return;
+      }
+
+      lista.innerHTML = encerradas.map(r => {
+        const g = r.ganhador || { numero: '--', nome: 'Não informado' };
+        const dataStr = r.encerradaEm ? new Date(r.encerradaEm).toLocaleDateString('pt-BR') : '';
+        return `
+          <div class="bg-gradient-to-br from-amber-500/15 via-zinc-900 to-zinc-900 border border-amber-500/40 rounded-2xl p-4 flex items-center justify-between gap-3 shadow-lg">
+            <div class="space-y-1">
+              <div class="flex items-center gap-2">
+                <span class="text-lg">🏆</span>
+                <h3 class="font-extrabold text-sm sm:text-base text-white">${r.titulo}</h3>
+              </div>
+              <p class="text-xs text-amber-300 font-semibold">Prêmio: ${r.premio}</p>
+              <p class="text-xs text-zinc-300">Ganhador(a): <strong class="text-white">${g.nome}</strong></p>
+              ${dataStr ? `<p class="text-[11px] text-zinc-500">Encerrado em ${dataStr}</p>` : ''}
+            </div>
+            <div class="bg-amber-500 text-zinc-950 rounded-2xl px-4 py-2.5 text-center shrink-0 shadow">
+              <span class="block text-[10px] font-black uppercase">Cota Sorteada</span>
+              <span class="text-xl font-black">${g.numero}</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // =========================================================
+    // CHECKOUT & RESERVA COM VERIFICAÇÃO DE CONFLITO
+    // =========================================================
+    window.abrirModalCheckout = function() {
+      const rifa = getRifaSelecionada();
+      if (!rifa || carrinho.length === 0) return;
+
+      const total = carrinho.length * Number(rifa.valorCota);
+      document.getElementById('checkout-resumo-qtd').textContent = `${carrinho.length} cota(s)`;
+      document.getElementById('checkout-resumo-numeros').textContent = carrinho.join(', ');
+      document.getElementById('checkout-resumo-valor').textContent = formatarMoeda(total);
+
+      document.getElementById('checkout-etapa-form').classList.remove('hidden');
+      document.getElementById('checkout-etapa-pix').classList.add('hidden');
+      document.getElementById('modal-checkout').classList.remove('hidden');
+    };
+
+    window.fecharModalCheckout = function() {
+      document.getElementById('modal-checkout').classList.add('hidden');
+    };
+
+    window.confirmarReserva = async function() {
+      const nome = document.getElementById('input-comprador-nome').value.trim();
+      const whats = document.getElementById('input-comprador-whats').value.trim();
+
+      if (nome.length < 3) {
+        mostrarToast('Digite seu nome completo.');
+        return;
+      }
+      if (whats.replace(/\D/g, '').length < 10) {
+        mostrarToast('Digite um WhatsApp válido com DDD.');
+        return;
+      }
+
+      const btn = document.getElementById('btn-confirmar-reserva');
+      btn.disabled = true;
+      btn.textContent = 'Verificando disponibilidade...';
+
+      try {
+        // Busca estado mais recente no Supabase antes de gravar para evitar venda duplicada
+        const { data, error } = await db
+          .from('rifa_estado')
+          .select('dados')
+          .eq('id', REGISTRO_ID)
+          .maybeSingle();
+
+        if (!error && data && data.dados) {
+          appState = data.dados;
+        }
+
+        const rifa = getRifaSelecionada();
+        if (!rifa) {
+          mostrarToast('Esta rifa não está mais ativa.');
+          window.fecharModalCheckout();
+          return;
+        }
+
+        const ocupadosAgora = carrinho.filter(num => rifa.cotas[num]?.status !== 'livre');
+        if (ocupadosAgora.length > 0) {
+          carrinho = carrinho.filter(num => rifa.cotas[num]?.status === 'livre');
+          renderRifaAtiva();
+          renderCarrinho();
+          window.fecharModalCheckout();
+          mostrarToast(`⚠️ Os números ${ocupadosAgora.join(', ')} acabaram de ser pegos! Escolha outros.`);
+          return;
+        }
+
+        const numerosReservados = [...carrinho];
+        const total = numerosReservados.length * Number(rifa.valorCota);
+
+        numerosReservados.forEach(num => {
+          rifa.cotas[num] = {
+            status: 'reservado',
+            nome,
+            telefone: whats,
+            reservadoEm: Date.now()
+          };
+        });
+
+        await salvarEstadoNoBanco();
+
+        // Prepara tela de Pix Copia e Cola
+        document.getElementById('pix-favorecido-nome').textContent = appState.config.favorecidoPix || 'Organizador';
+        document.getElementById('pix-valor-exato').textContent = formatarMoeda(total);
+        document.getElementById('pix-chave-display').value = appState.config.chavePix || '';
+
+        const textoWhats = encodeURIComponent(
+          `Olá! Acabei de reservar na *${rifa.titulo}*:\n` +
+          `👤 Nome: *${nome}*\n` +
+          `🎟️ Números: *${numerosReservados.join(', ')}*\n` +
+          `💰 Valor: *${formatarMoeda(total)}*\n\n` +
+          `Segue o comprovante do Pix:`
+        );
+        const foneDestino = (appState.config.whatsapp || '').replace(/\D/g, '');
+        document.getElementById('btn-enviar-comprovante-whats').href = `https://wa.me/${foneDestino}?text=${textoWhats}`;
+
+        carrinho = [];
+        renderRifaAtiva();
+        renderCarrinho();
+
+        document.getElementById('checkout-etapa-form').classList.add('hidden');
+        document.getElementById('checkout-etapa-pix').classList.remove('hidden');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Confirmar Reserva e Ver Pix';
+      }
+    };
+
+    window.copiarChavePix = function() {
+      const input = document.getElementById('pix-chave-display');
+      input.select();
+      navigator.clipboard?.writeText(input.value);
+      mostrarToast('✅ Chave Pix copiada!');
+    };
+
+    // =========================================================
+    // PAINEL ADMINISTRATIVO
+    // =========================================================
+    window.abrirModalAdmin = function() {
+      if (sessionStorage.getItem('rifa_admin_auth') === '1') {
+        document.getElementById('painel-admin').classList.remove('hidden');
+        renderPainelAdmin();
+        return;
+      }
+      document.getElementById('erro-senha-admin').classList.add('hidden');
+      document.getElementById('input-senha-admin').value = '';
+      document.getElementById('modal-senha-admin').classList.remove('hidden');
+      setTimeout(() => document.getElementById('input-senha-admin').focus(), 80);
+    };
+
+    window.fecharModalSenhaAdmin = function() {
+      document.getElementById('modal-senha-admin').classList.add('hidden');
+    };
+
+    window.autenticarAdmin = function() {
+      const digitada = document.getElementById('input-senha-admin').value;
+      const correta = String(appState.config.senhaAdmin || '123');
+      if (digitada === correta) {
+        sessionStorage.setItem('rifa_admin_auth', '1');
+        window.fecharModalSenhaAdmin();
+        document.getElementById('painel-admin').classList.remove('hidden');
+        renderPainelAdmin();
+      } else {
+        document.getElementById('erro-senha-admin').classList.remove('hidden');
+      }
+    };
+
+    window.fecharPainelAdmin = function() {
+      document.getElementById('painel-admin').classList.add('hidden');
+    };
+
+    window.sairAdmin = function() {
+      sessionStorage.removeItem('rifa_admin_auth');
+      window.fecharPainelAdmin();
+      mostrarToast('Sessão administrativa encerrada.');
+    };
+
+    window.mudarAbaAdmin = function(aba) {
+      ['participantes', 'rifas', 'financeiro', 'config'].forEach(nome => {
+        document.getElementById(`admin-view-${nome}`).classList.toggle('hidden', nome !== aba);
+      });
+      document.querySelectorAll('.admin-tab-btn').forEach(btn => {
+        const tab = btn.getAttribute('data-admin-tab');
+        if (tab === aba) {
+          btn.className = 'admin-tab-btn py-2 px-3 rounded-xl text-xs font-extrabold bg-amber-500 text-zinc-950';
+        } else {
+          btn.className = 'admin-tab-btn py-2 px-3 rounded-xl text-xs font-extrabold text-zinc-400 hover:text-white';
+        }
+      });
+      renderPainelAdmin();
+    };
+
+    function renderPainelAdmin() {
+      sincronizarSelecoes();
+
+      // Preenche seletor de rifas no Admin
+      const selAdmin = document.getElementById('admin-select-rifa');
+      selAdmin.innerHTML = (appState.rifas || []).map(r => {
+        const tag = r.status === 'ativa' ? '🟢 Ativa' : '🏆 Encerrada';
+        return `<option value="${r.id}" ${r.id === adminRifaId ? 'selected' : ''}>${tag} • ${r.titulo}</option>`;
+      }).join('');
+
+      window.renderAdminParticipantes();
+      renderAdminListaRifas();
+      renderAdminFinanceiro();
+      renderAdminConfig();
+    }
+
+    window.adminSelecionarRifa = function(id) {
+      adminRifaId = id;
+      window.renderAdminParticipantes();
+    };
+
+    window.renderAdminParticipantes = function() {
+      const container = document.getElementById('admin-lista-participantes');
+      const rifa = (appState.rifas || []).find(r => r.id === adminRifaId);
+
+      if (!rifa) {
+        container.innerHTML = '<p class="text-xs text-zinc-400 text-center py-6">Nenhuma rifa cadastrada.</p>';
+        return;
+      }
+
+      const busca = (document.getElementById('admin-busca-participante').value || '').toLowerCase().trim();
+      const filtroStatus = document.getElementById('admin-filtro-status').value;
+
+      // Agrupa por comprador (nome + telefone + status)
+      const grupos = {};
+      Object.entries(rifa.cotas).forEach(([num, info]) => {
+        if (info.status === 'livre') return;
+        if (filtroStatus !== 'todos' && info.status !== filtroStatus) return;
+
+        const chave = `${info.nome}|${info.telefone}|${info.status}`;
+        if (!grupos[chave]) {
+          grupos[chave] = {
+            nome: info.nome,
+            telefone: info.telefone,
+            status: info.status,
+            numeros: []
+          };
+        }
+        grupos[chave].numeros.push(num);
+      });
+
+      const lista = Object.values(grupos).filter(g => {
+        if (!busca) return true;
+        return (
+          g.nome.toLowerCase().includes(busca) ||
+          g.telefone.toLowerCase().includes(busca) ||
+          g.numeros.some(n => n.includes(busca))
+        );
+      });
+
+      if (lista.length === 0) {
+        container.innerHTML = '<div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-6 text-center text-xs text-zinc-400">Nenhum participante encontrado com esse filtro.</div>';
+        return;
+      }
+
+      container.innerHTML = lista.map(g => {
+        g.numeros.sort();
+        const total = g.numeros.length * Number(rifa.valorCota);
+        const pago = g.status === 'pago';
+        const numsJson = encodeURIComponent(JSON.stringify(g.numeros));
+
+        return `
+          <div class="bg-zinc-900 border ${pago ? 'border-emerald-500/30' : 'border-amber-500/40'} rounded-2xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="space-y-1">
+              <div class="flex items-center gap-2">
+                <span class="px-2 py-0.5 rounded-md text-[10px] font-black uppercase ${pago ? 'bg-emerald-500/20 text-emerald-300' : 'bg-amber-500/20 text-amber-300'}">
+                  ${pago ? '✅ Pago' : '⏳ Reservado'}
+                </span>
+                <span class="font-extrabold text-sm text-white">${g.nome}</span>
+              </div>
+              <p class="text-xs text-zinc-400">📱 ${g.telefone} • Total: <strong class="text-white">${formatarMoeda(total)}</strong></p>
+              <p class="text-xs font-mono text-amber-300 break-words">Cotas (${g.numeros.length}): ${g.numeros.join(', ')}</p>
+            </div>
+
+            <div class="flex items-center gap-2 shrink-0">
+              ${!pago ? `
+                <button type="button" onclick="window.alterarStatusCotas('${rifa.id}', '${numsJson}', 'pago')" class="px-3 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-black text-xs">
+                  Confirmar Pago
+                </button>
+              ` : `
+                <button type="button" onclick="window.alterarStatusCotas('${rifa.id}', '${numsJson}', 'reservado')" class="px-3 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-300 font-bold text-xs">
+                  Voltar p/ Reservado
+                </button>
+              `}
+              <button type="button" onclick="window.liberarCotas('${rifa.id}', '${numsJson}')" class="px-3 py-2 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500/40 text-rose-300 font-bold text-xs">
+                Liberar
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    };
+
+    window.alterarStatusCotas = async function(rifaId, numsEncoded, novoStatus) {
+      const rifa = appState.rifas.find(r => r.id === rifaId);
+      if (!rifa) return;
+      const nums = JSON.parse(decodeURIComponent(numsEncoded));
+      nums.forEach(n => {
+        if (rifa.cotas[n]) rifa.cotas[n].status = novoStatus;
+      });
+      await salvarEstadoNoBanco();
+      renderTudo();
+      mostrarToast(novoStatus === 'pago' ? '✅ Pagamento confirmado!' : 'Status atualizado.');
+    };
+
+    window.liberarCotas = async function(rifaId, numsEncoded) {
+      const rifa = appState.rifas.find(r => r.id === rifaId);
+      if (!rifa) return;
+      const nums = JSON.parse(decodeURIComponent(numsEncoded));
+      nums.forEach(n => {
+        if (rifa.cotas[n]) {
+          rifa.cotas[n] = { status: 'livre', nome: '', telefone: '', reservadoEm: null };
+        }
+      });
+      await salvarEstadoNoBanco();
+      renderTudo();
+      mostrarToast('🗑️ Números liberados novamente.');
+    };
+
+    window.copiarListaWhatsApp = function() {
+      const rifa = (appState.rifas || []).find(r => r.id === adminRifaId);
+      if (!rifa) return;
+
+      const linhas = [`🎟️ *${rifa.titulo}*`, `🏆 Prêmio: ${rifa.premio}`, `💰 Cota: ${formatarMoeda(rifa.valorCota)}`, ''];
+      Object.keys(rifa.cotas).sort().forEach(num => {
+        const c = rifa.cotas[num];
+        if (c.status === 'pago') linhas.push(`${num} - ${c.nome} ✅`);
+        else if (c.status === 'reservado') linhas.push(`${num} - ${c.nome} ⏳`);
+        else linhas.push(`${num} - Livre`);
+      });
+
+      navigator.clipboard?.writeText(linhas.join('\n'));
+      mostrarToast('📋 Lista formatada copiada para o WhatsApp!');
+    };
+
+    window.criarNovaRifa = async function() {
+      const titulo = document.getElementById('nova-rifa-titulo').value.trim();
+      const premio = document.getElementById('nova-rifa-premio').value.trim();
+      const qtd = parseInt(document.getElementById('nova-rifa-qtd').value, 10);
+      const valor = parseFloat(document.getElementById('nova-rifa-valor').value);
+      const desc = document.getElementById('nova-rifa-desc').value.trim();
+
+      if (!titulo || !premio || isNaN(valor) || valor <= 0) {
+        mostrarToast('Preencha título, prêmio e valor da cota.');
+        return;
+      }
+
+      const nova = {
+        id: 'rifa-' + Date.now(),
+        titulo,
+        premio,
+        descricao: desc,
+        valorCota: valor,
+        qtdNumeros: qtd,
+        status: 'ativa',
+        criadaEm: Date.now(),
+        encerradaEm: null,
+        ganhador: null,
+        cotas: criarCotasIniciais(qtd)
+      };
+
+      appState.rifas.unshift(nova);
+      rifaSelecionadaId = nova.id;
+      adminRifaId = nova.id;
+
+      document.getElementById('nova-rifa-titulo').value = '';
+      document.getElementById('nova-rifa-premio').value = '';
+      document.getElementById('nova-rifa-valor').value = '';
+      document.getElementById('nova-rifa-desc').value = '';
+
+      await salvarEstadoNoBanco();
+      renderTudo();
+      mostrarToast('🎉 Nova rifa publicada!');
+    };
+
+    function renderAdminListaRifas() {
+      const container = document.getElementById('admin-lista-rifas');
+      if (!appState.rifas || appState.rifas.length === 0) {
+        container.innerHTML = '<p class="text-xs text-zinc-400">Nenhuma rifa criada.</p>';
+        return;
+      }
+
+      container.innerHTML = appState.rifas.map(r => {
+        const ativa = r.status === 'ativa';
+        return `
+          <div class="bg-zinc-950 border border-zinc-800 rounded-xl p-3.5 space-y-2.5">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <span class="text-[10px] font-black uppercase px-2 py-0.5 rounded ${ativa ? 'bg-emerald-500/20 text-emerald-300' : 'bg-amber-500/20 text-amber-300'}">
+                  ${ativa ? 'Ativa' : 'Encerrada'}
+                </span>
+                <h4 class="font-extrabold text-sm text-white mt-1">${r.titulo}</h4>
+                <p class="text-xs text-zinc-400">${r.premio} • ${r.qtdNumeros} cotas • ${formatarMoeda(r.valorCota)}</p>
+              </div>
+              <button type="button" onclick="window.excluirRifa('${r.id}')" class="px-2.5 py-1.5 rounded-lg bg-rose-500/15 text-rose-300 text-xs font-bold">
+                Excluir
+              </button>
+            </div>
+
+            ${ativa ? `
+              <div class="flex flex-wrap items-center gap-2 pt-2 border-t border-zinc-800">
+                <input id="cota-ganhadora-${r.id}" type="text" placeholder="Nº sorteado (ex: 42)" class="w-40 bg-zinc-900 border border-zinc-700 rounded-lg px-2.5 py-1.5 text-xs text-white" />
+                <button type="button" onclick="window.encerrarRifaComGanhador('${r.id}')" class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-zinc-950 font-black text-xs">
+                  🏆 Encerrar & Registrar Ganhador
+                </button>
+              </div>
+            ` : `
+              <p class="text-xs text-amber-300 font-bold">🏆 Ganhador: Cota ${r.ganhador?.numero || '--'} (${r.ganhador?.nome || 'N/A'})</p>
+            `}
+          </div>
+        `;
+      }).join('');
+    }
+
+    window.encerrarRifaComGanhador = async function(rifaId) {
+      const rifa = appState.rifas.find(r => r.id === rifaId);
+      if (!rifa) return;
+
+      const input = document.getElementById(`cota-ganhadora-${rifaId}`);
+      const pad = rifa.qtdNumeros >= 1000 ? 3 : 2;
+      const numFormatado = (input.value || '').trim().padStart(pad, '0');
+      const cota = rifa.cotas[numFormatado];
+
+      if (!cota) {
+        mostrarToast('Número inválido para esta rifa.');
+        return;
+      }
+
+      rifa.status = 'encerrada';
+      rifa.encerradaEm = Date.now();
+      rifa.ganhador = {
+        numero: numFormatado,
+        nome: cota.nome || 'Cota não vendida (Banca)'
+      };
+
+      await salvarEstadoNoBanco();
+      sincronizarSelecoes();
+      renderTudo();
+      mostrarToast('🏆 Rifa encerrada e enviada para o Histórico de Ganhadores!');
+    };
+
+    window.excluirRifa = async function(rifaId) {
+      appState.rifas = appState.rifas.filter(r => r.id !== rifaId);
+      await salvarEstadoNoBanco();
+      sincronizarSelecoes();
+      renderTudo();
+      mostrarToast('Rifa removida.');
+    };
+
+    function renderAdminFinanceiro() {
+      const pct = Number(appState.config.comissaoPercentual ?? 15);
+      document.getElementById('input-percentual-comissao').value = pct;
+
+      let arrecadadoTotal = 0;
+      let pendenteTotal = 0;
+
+      const linhasRifas = (appState.rifas || []).map(r => {
+        let pagos = 0;
+        let reserv = 0;
+        Object.values(r.cotas).forEach(c => {
+          if (c.status === 'pago') pagos++;
+          else if (c.status === 'reservado') reserv++;
+        });
+        const valorPago = pagos * Number(r.valorCota);
+        const valorReserv = reserv * Number(r.valorCota);
+        arrecadadoTotal += valorPago;
+        pendenteTotal += valorReserv;
+
+        return `
+          <div class="flex items-center justify-between text-xs bg-zinc-950 border border-zinc-800 rounded-xl p-3">
+            <div>
+              <p class="font-bold text-white">${r.titulo}</p>
+              <p class="text-zinc-400">${pagos} pagas • ${reserv} pendentes</p>
+            </div>
+            <div class="text-right">
+              <p class="font-black text-emerald-400">${formatarMoeda(valorPago)}</p>
+              <p class="text-[11px] text-amber-300">Repasse (${pct}%): ${formatarMoeda(valorPago * (pct / 100))}</p>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      const repasseTotal = arrecadadoTotal * (pct / 100);
+
+      document.getElementById('cards-financeiro').innerHTML = `
+        <div class="bg-zinc-950 border border-zinc-800 rounded-xl p-3.5">
+          <span class="text-[11px] text-zinc-400 font-semibold">Total Pago Confirmado</span>
+          <p class="text-lg font-black text-emerald-400 mt-0.5">${formatarMoeda(arrecadadoTotal)}</p>
+        </div>
+        <div class="bg-zinc-950 border border-zinc-800 rounded-xl p-3.5">
+          <span class="text-[11px] text-zinc-400 font-semibold">Aguardando Pagamento</span>
+          <p class="text-lg font-black text-amber-400 mt-0.5">${formatarMoeda(pendenteTotal)}</p>
+        </div>
+        <div class="bg-zinc-950 border border-amber-500/40 rounded-xl p-3.5">
+          <span class="text-[11px] text-amber-300 font-semibold">Seu Repasse (${pct}%)</span>
+          <p class="text-lg font-black text-white mt-0.5">${formatarMoeda(repasseTotal)}</p>
+        </div>
+      `;
+
+      document.getElementById('detalhe-financeiro-rifas').innerHTML = linhasRifas;
+    }
+
+    window.atualizarComissao = async function(val) {
+      appState.config.comissaoPercentual = Math.max(0, Math.min(100, Number(val) || 0));
+      await salvarEstadoNoBanco();
+      renderAdminFinanceiro();
+    };
+
+    function renderAdminConfig() {
+      document.getElementById('cfg-nome-site').value = appState.config.nomeSite || '';
+      document.getElementById('cfg-whatsapp').value = appState.config.whatsapp || '';
+      document.getElementById('cfg-chave-pix').value = appState.config.chavePix || '';
+      document.getElementById('cfg-favorecido-pix').value = appState.config.favorecidoPix || '';
+      document.getElementById('cfg-senha-admin').value = appState.config.senhaAdmin || '123';
+    }
+
+    window.salvarConfiguracoes = async function() {
+      appState.config.nomeSite = document.getElementById('cfg-nome-site').value.trim() || 'Rifa Digital';
+      appState.config.whatsapp = document.getElementById('cfg-whatsapp').value.trim();
+      appState.config.chavePix = document.getElementById('cfg-chave-pix').value.trim();
+      appState.config.favorecidoPix = document.getElementById('cfg-favorecido-pix').value.trim();
+      const novaSenha = document.getElementById('cfg-senha-admin').value.trim();
+      if (novaSenha) appState.config.senhaAdmin = novaSenha;
+
+      await salvarEstadoNoBanco();
+      renderTudo();
+      mostrarToast('✅ Configurações salvas no Supabase!');
+    };
+
+    // =========================================================
+    // INICIALIZAÇÃO
+    // =========================================================
+    document.addEventListener('DOMContentLoaded', async () => {
+      await carregarEstadoInicial();
+      iniciarRealtime();
+    });
+  </script>
+</body>
+</html>
