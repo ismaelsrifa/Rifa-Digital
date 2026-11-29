@@ -4,8 +4,13 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Rifa Digital - Oficial</title>
+  <!-- Tailwind CSS via CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
+  <!-- SDK oficial do Supabase v2 -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <!-- Fonte Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
   <style>
     body {
@@ -22,8 +27,14 @@
       scrollbar-width: none;
     }
     @keyframes pulse-border {
-      0%, 100% { border-color: rgba(245, 158, 11, 0.85); box-shadow: 0 0 18px rgba(245, 158, 11, 0.22); }
-      50% { border-color: rgba(251, 191, 36, 1); box-shadow: 0 0 26px rgba(251, 191, 36, 0.38); }
+      0%, 100% {
+        border-color: rgba(245, 158, 11, 0.85);
+        box-shadow: 0 0 18px rgba(245, 158, 11, 0.22);
+      }
+      50% {
+        border-color: rgba(251, 191, 36, 1);
+        box-shadow: 0 0 26px rgba(251, 191, 36, 0.38);
+      }
     }
     .gold-selector-card {
       animation: pulse-border 3s infinite ease-in-out;
@@ -46,16 +57,18 @@
 </head>
 <body class="min-h-screen flex flex-col bg-zinc-950 text-zinc-100 pb-28">
 
-  <!-- Cabeçalho -->
+  <!-- =====================================================
+       CABEÇALHO FIXO
+       ===================================================== -->
   <header class="sticky top-0 z-40 bg-zinc-950/90 backdrop-blur-md border-b border-zinc-800/80">
     <div class="max-w-3xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
-      <div class="flex items-center gap-2.5">
-        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-400 to-amber-600 flex items-center justify-center text-zinc-950 font-black text-lg shadow-lg shadow-amber-500/20">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-400 to-amber-600 flex items-center justify-center text-zinc-950 font-black text-lg shadow-lg shadow-amber-500/20 shrink-0">
           🎟️
         </div>
-        <div>
-          <h1 id="header-titulo" class="font-extrabold text-base sm:text-lg tracking-tight text-white leading-tight">
-            Rifa Digital
+        <div class="min-w-0">
+          <h1 id="header-titulo" class="font-extrabold text-base sm:text-lg tracking-tight text-white leading-tight truncate">
+            Rifa Digital Oficial
           </h1>
           <div class="flex items-center gap-1.5 mt-0.5">
             <span id="status-sync-dot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
@@ -64,26 +77,27 @@
         </div>
       </div>
 
+      <!-- Botão Admin com z-index elevado -->
       <button
         id="btn-abrir-admin"
         type="button"
         onclick="window.abrirModalAdmin()"
         style="z-index: 9999;"
-        class="px-3 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 active:bg-zinc-700 border border-zinc-700/80 text-xs font-bold text-zinc-200 flex items-center gap-1.5 shadow-sm cursor-pointer select-none"
+        class="px-3.5 py-2.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 active:bg-zinc-700 border border-zinc-700/80 text-xs font-bold text-zinc-200 flex items-center gap-1.5 shadow-sm cursor-pointer select-none shrink-0"
       >
         <span>🔒</span>
         <span>Admin</span>
       </button>
     </div>
 
-    <!-- Navegação Principal (Rifas Abertas x Histórico) -->
+    <!-- Navegação Principal (Rifas Abertas x Histórico de Ganhadores) -->
     <div class="max-w-3xl mx-auto px-4 pb-2.5">
       <div class="grid grid-cols-2 gap-2 p-1 bg-zinc-900 rounded-xl border border-zinc-800">
         <button
           id="tab-btn-abertas"
           type="button"
           onclick="window.mudarAbaPublica('abertas')"
-          class="py-2 px-3 rounded-lg text-xs sm:text-sm font-bold transition-all bg-amber-500 text-zinc-950 shadow"
+          class="py-2.5 px-3 rounded-lg text-xs sm:text-sm font-bold transition-all bg-amber-500 text-zinc-950 shadow cursor-pointer"
         >
           🔥 Rifas Abertas
         </button>
@@ -91,7 +105,7 @@
           id="tab-btn-historico"
           type="button"
           onclick="window.mudarAbaPublica('historico')"
-          class="py-2 px-3 rounded-lg text-xs sm:text-sm font-bold transition-all text-zinc-400 hover:text-white"
+          class="py-2.5 px-3 rounded-lg text-xs sm:text-sm font-bold transition-all text-zinc-400 hover:text-white cursor-pointer"
         >
           🏆 Histórico de Ganhadores
         </button>
@@ -99,13 +113,15 @@
     </div>
   </header>
 
-  <!-- Conteúdo Principal -->
+  <!-- =====================================================
+       CONTEÚDO PRINCIPAL
+       ===================================================== -->
   <main class="flex-1 max-w-3xl w-full mx-auto px-4 pt-4">
 
     <!-- ABA 1: RIFAS ABERTAS -->
     <section id="view-abertas" class="space-y-4">
 
-      <!-- Seletor Dropdown com Borda Dourada -->
+      <!-- Seletor Dropdown com Borda Dourada Pulsante -->
       <div id="box-seletor-rifa" class="gold-selector-card bg-gradient-to-b from-amber-500/15 via-zinc-900 to-zinc-900 border-2 border-amber-400 rounded-2xl p-3.5 shadow-lg">
         <label for="seletor-rifa-publico" class="block text-xs sm:text-sm font-extrabold text-amber-300 uppercase tracking-wide mb-2 flex items-center gap-1.5">
           <span class="text-base">👇</span>
@@ -149,7 +165,7 @@
           <!-- Barra de Progresso -->
           <div class="pt-1 space-y-1.5">
             <div class="flex items-center justify-between text-[11px] font-semibold">
-              <span id="rifa-progresso-texto" class="text-zinc-300">0% vendido</span>
+              <span id="rifa-progresso-texto" class="text-zinc-300">0% preenchido</span>
               <span id="rifa-contagem-texto" class="text-zinc-400">0 livres • 0 reserv. • 0 pagos</span>
             </div>
             <div class="w-full h-2.5 bg-zinc-950 rounded-full overflow-hidden border border-zinc-800 p-0.5">
@@ -163,27 +179,27 @@
           <div class="flex flex-wrap items-center justify-between gap-2">
             <!-- Filtros -->
             <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-              <button type="button" onclick="window.filtrarCotas('todos')" data-filtro="todos" class="filtro-cota-btn px-2.5 py-1.5 rounded-lg text-xs font-bold bg-zinc-100 text-zinc-950">
+              <button type="button" onclick="window.filtrarCotas('todos')" data-filtro="todos" class="filtro-cota-btn px-2.5 py-1.5 rounded-lg text-xs font-bold bg-zinc-100 text-zinc-950 cursor-pointer">
                 Todos (<span id="count-todos">0</span>)
               </button>
-              <button type="button" onclick="window.filtrarCotas('livre')" data-filtro="livre" class="filtro-cota-btn px-2.5 py-1.5 rounded-lg text-xs font-bold bg-zinc-950 text-emerald-400 border border-emerald-500/30">
+              <button type="button" onclick="window.filtrarCotas('livre')" data-filtro="livre" class="filtro-cota-btn px-2.5 py-1.5 rounded-lg text-xs font-bold bg-zinc-950 text-emerald-400 border border-emerald-500/30 cursor-pointer">
                 Livres (<span id="count-livre">0</span>)
               </button>
-              <button type="button" onclick="window.filtrarCotas('reservado')" data-filtro="reservado" class="filtro-cota-btn px-2.5 py-1.5 rounded-lg text-xs font-bold bg-zinc-950 text-amber-400 border border-amber-500/30">
+              <button type="button" onclick="window.filtrarCotas('reservado')" data-filtro="reservado" class="filtro-cota-btn px-2.5 py-1.5 rounded-lg text-xs font-bold bg-zinc-950 text-amber-400 border border-amber-500/30 cursor-pointer">
                 Reserv. (<span id="count-reservado">0</span>)
               </button>
-              <button type="button" onclick="window.filtrarCotas('pago')" data-filtro="pago" class="filtro-cota-btn px-2.5 py-1.5 rounded-lg text-xs font-bold bg-zinc-950 text-rose-400 border border-rose-500/30">
+              <button type="button" onclick="window.filtrarCotas('pago')" data-filtro="pago" class="filtro-cota-btn px-2.5 py-1.5 rounded-lg text-xs font-bold bg-zinc-950 text-rose-400 border border-rose-500/30 cursor-pointer">
                 Pagos (<span id="count-pago">0</span>)
               </button>
             </div>
 
-            <!-- Botões Aleatórios com Ícone Vetorial Fixo -->
+            <!-- Botões Aleatórios com Ícone Vetorial SVG -->
             <div class="flex items-center gap-1.5 ml-auto">
               <button
                 type="button"
                 onclick="window.escolherAleatorio(1)"
                 title="Escolher 1 número aleatório"
-                class="px-2.5 py-1.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-300 text-xs font-bold flex items-center gap-1.5"
+                class="px-2.5 py-1.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-300 text-xs font-bold flex items-center gap-1.5 cursor-pointer"
               >
                 <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
                   <polyline points="16 3 21 3 21 8"></polyline>
@@ -198,7 +214,7 @@
                 type="button"
                 onclick="window.escolherAleatorio(5)"
                 title="Escolher 5 números aleatórios"
-                class="px-2.5 py-1.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-300 text-xs font-bold flex items-center gap-1.5"
+                class="px-2.5 py-1.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-300 text-xs font-bold flex items-center gap-1.5 cursor-pointer"
               >
                 <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
                   <polyline points="16 3 21 3 21 8"></polyline>
@@ -258,14 +274,14 @@
         <button
           type="button"
           onclick="window.limparCarrinho()"
-          class="px-3 py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-bold text-zinc-300"
+          class="px-3 py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-bold text-zinc-300 cursor-pointer"
         >
           Limpar
         </button>
         <button
           type="button"
           onclick="window.abrirModalCheckout()"
-          class="px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-black text-xs sm:text-sm shadow-lg shadow-emerald-500/20"
+          class="px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-black text-xs sm:text-sm shadow-lg shadow-emerald-500/20 cursor-pointer"
         >
           Reservar Agora →
         </button>
@@ -273,12 +289,14 @@
     </div>
   </div>
 
-  <!-- MODAL CHECKOUT / PIX -->
+  <!-- =====================================================
+       MODAL CHECKOUT / PIX COPIA E COLA
+       ===================================================== -->
   <div id="modal-checkout" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
     <div class="bg-zinc-900 border border-zinc-800 w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 space-y-4 max-h-[92vh] overflow-y-auto">
       <div class="flex items-center justify-between border-b border-zinc-800 pb-3">
         <h3 class="text-base font-extrabold text-white">Finalizar Reserva</h3>
-        <button type="button" onclick="window.fecharModalCheckout()" class="w-8 h-8 rounded-full bg-zinc-800 text-zinc-400 hover:text-white font-bold">✕</button>
+        <button type="button" onclick="window.fecharModalCheckout()" class="w-8 h-8 rounded-full bg-zinc-800 text-zinc-400 hover:text-white font-bold cursor-pointer">✕</button>
       </div>
 
       <!-- Passo 1: Dados do Comprador -->
@@ -309,18 +327,18 @@
           id="btn-confirmar-reserva"
           type="button"
           onclick="window.confirmarReserva()"
-          class="w-full py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-black text-sm shadow-lg"
+          class="w-full py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-black text-sm shadow-lg cursor-pointer"
         >
           Confirmar Reserva e Ver Pix
         </button>
       </div>
 
-      <!-- Passo 2: Pagamento Pix Copia e Cola (Sem QR Code) -->
+      <!-- Passo 2: Pagamento Pix Copia e Cola -->
       <div id="checkout-etapa-pix" class="hidden space-y-4">
         <div class="bg-emerald-500/10 border border-emerald-500/30 rounded-xl p-3.5 text-center space-y-1">
           <div class="text-2xl">✅</div>
           <h4 class="font-extrabold text-sm text-emerald-300">Números Reservados com Sucesso!</h4>
-          <p class="text-xs text-zinc-300">Faça o Pix abaixo e envie o comprovante no WhatsApp para confirmar sua participação.</p>
+          <p class="text-xs text-zinc-300">Sua reserva está garantida. Faça o Pix abaixo e envie o comprovante no WhatsApp para o organizador confirmar seu pagamento.</p>
         </div>
 
         <div class="bg-zinc-950 border border-zinc-800 rounded-xl p-3.5 space-y-2.5">
@@ -336,7 +354,7 @@
             <span class="block text-[11px] font-bold text-zinc-400 mb-1">Chave Pix (Copia e Cola):</span>
             <div class="flex items-center gap-2">
               <input id="pix-chave-display" type="text" readonly class="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-xs font-mono text-amber-300 select-all" />
-              <button type="button" onclick="window.copiarChavePix()" class="px-3 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-zinc-950 font-extrabold text-xs shrink-0">
+              <button type="button" onclick="window.copiarChavePix()" class="px-3 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-zinc-950 font-extrabold text-xs shrink-0 cursor-pointer">
                 Copiar
               </button>
             </div>
@@ -354,14 +372,16 @@
           <span>Enviar Comprovante no WhatsApp</span>
         </a>
 
-        <button type="button" onclick="window.fecharModalCheckout()" class="w-full py-2.5 rounded-xl bg-zinc-800 text-xs font-bold text-zinc-300">
+        <button type="button" onclick="window.fecharModalCheckout()" class="w-full py-2.5 rounded-xl bg-zinc-800 text-xs font-bold text-zinc-300 cursor-pointer">
           Voltar para a Rifa
         </button>
       </div>
     </div>
   </div>
 
-  <!-- MODAL SENHA ADMIN -->
+  <!-- =====================================================
+       MODAL SENHA ADMIN
+       ===================================================== -->
   <div id="modal-senha-admin" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-zinc-900 border border-zinc-800 w-full max-w-xs rounded-2xl p-5 space-y-4 shadow-2xl">
       <div class="flex items-center justify-between">
@@ -369,20 +389,22 @@
           <span>🔒</span>
           <span>Acesso Administrativo</span>
         </h3>
-        <button type="button" onclick="window.fecharModalSenhaAdmin()" class="w-7 h-7 rounded-full bg-zinc-800 text-zinc-400 hover:text-white text-xs font-bold">✕</button>
+        <button type="button" onclick="window.fecharModalSenhaAdmin()" class="w-7 h-7 rounded-full bg-zinc-800 text-zinc-400 hover:text-white text-xs font-bold cursor-pointer">✕</button>
       </div>
       <div>
         <label class="block text-xs font-semibold text-zinc-400 mb-1">Digite a senha do painel:</label>
         <input id="input-senha-admin" type="password" placeholder="••••••" onkeydown="if(event.key==='Enter') window.autenticarAdmin()" class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-amber-400" />
         <p id="erro-senha-admin" class="hidden text-xs text-rose-400 font-semibold mt-1.5">Senha incorreta. Tente novamente.</p>
       </div>
-      <button type="button" onclick="window.autenticarAdmin()" class="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 font-black text-sm">
+      <button type="button" onclick="window.autenticarAdmin()" class="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 font-black text-sm cursor-pointer">
         Entrar no Painel
       </button>
     </div>
   </div>
 
-  <!-- PAINEL ADMINISTRATIVO COMPLETO -->
+  <!-- =====================================================
+       PAINEL ADMINISTRATIVO COMPLETO (4 ABAS)
+       ===================================================== -->
   <div id="painel-admin" class="hidden fixed inset-0 z-50 bg-zinc-950 overflow-y-auto">
     <div class="max-w-4xl mx-auto px-4 py-4 space-y-4 pb-20">
 
@@ -392,31 +414,46 @@
           <span class="text-xl">⚙️</span>
           <div>
             <h2 class="font-extrabold text-sm sm:text-base text-white">Painel do Organizador</h2>
-            <p class="text-[11px] text-emerald-400 font-semibold">● Sincronizado em tempo real com Supabase</p>
+            <p id="admin-status-subtitulo" class="text-[11px] text-emerald-400 font-semibold">● Sincronizado (sem expiração automática)</p>
           </div>
         </div>
         <div class="flex items-center gap-2">
-          <button type="button" onclick="window.fecharPainelAdmin()" class="px-3 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-bold text-white">
+          <button type="button" onclick="window.fecharPainelAdmin()" class="px-3 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-bold text-white cursor-pointer">
             Ver Site
           </button>
-          <button type="button" onclick="window.sairAdmin()" class="px-3 py-2 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500/40 text-xs font-bold text-rose-300">
+          <button type="button" onclick="window.sairAdmin()" class="px-3 py-2 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500/40 text-xs font-bold text-rose-300 cursor-pointer">
             Sair
           </button>
         </div>
       </div>
 
+      <!-- Banner discreto de Modo Local / Sincronização Pendente -->
+      <div id="admin-banner-sync" class="hidden bg-amber-500/10 border border-amber-500/40 rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-3">
+        <div class="text-xs text-amber-200">
+          <strong class="font-extrabold">Modo Local ativo:</strong> <span id="admin-banner-sync-msg">Alterações salvas neste aparelho. Sincronize com a nuvem quando quiser.</span>
+        </div>
+        <button
+          id="btn-retry-sync"
+          type="button"
+          onclick="window.tentarSincronizarNovamente()"
+          class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 font-black text-xs cursor-pointer shrink-0"
+        >
+          Sincronizar Agora
+        </button>
+      </div>
+
       <!-- Abas do Admin -->
       <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 bg-zinc-900 p-1.5 rounded-2xl border border-zinc-800">
-        <button type="button" onclick="window.mudarAbaAdmin('participantes')" data-admin-tab="participantes" class="admin-tab-btn py-2 px-3 rounded-xl text-xs font-extrabold bg-amber-500 text-zinc-950">
+        <button type="button" onclick="window.mudarAbaAdmin('participantes')" data-admin-tab="participantes" class="admin-tab-btn py-2.5 px-3 rounded-xl text-xs font-extrabold bg-amber-500 text-zinc-950 cursor-pointer">
           📋 Participantes
         </button>
-        <button type="button" onclick="window.mudarAbaAdmin('rifas')" data-admin-tab="rifas" class="admin-tab-btn py-2 px-3 rounded-xl text-xs font-extrabold text-zinc-400 hover:text-white">
+        <button type="button" onclick="window.mudarAbaAdmin('rifas')" data-admin-tab="rifas" class="admin-tab-btn py-2.5 px-3 rounded-xl text-xs font-extrabold text-zinc-400 hover:text-white cursor-pointer">
           🎟️ Rifas & Sorteio
         </button>
-        <button type="button" onclick="window.mudarAbaAdmin('financeiro')" data-admin-tab="financeiro" class="admin-tab-btn py-2 px-3 rounded-xl text-xs font-extrabold text-zinc-400 hover:text-white">
+        <button type="button" onclick="window.mudarAbaAdmin('financeiro')" data-admin-tab="financeiro" class="admin-tab-btn py-2.5 px-3 rounded-xl text-xs font-extrabold text-zinc-400 hover:text-white cursor-pointer">
           💰 Financeiro
         </button>
-        <button type="button" onclick="window.mudarAbaAdmin('config')" data-admin-tab="config" class="admin-tab-btn py-2 px-3 rounded-xl text-xs font-extrabold text-zinc-400 hover:text-white">
+        <button type="button" onclick="window.mudarAbaAdmin('config')" data-admin-tab="config" class="admin-tab-btn py-2.5 px-3 rounded-xl text-xs font-extrabold text-zinc-400 hover:text-white cursor-pointer">
           🔧 Configurações
         </button>
       </div>
@@ -424,15 +461,21 @@
       <!-- ADMIN ABA 1: PARTICIPANTES & BAIXAS -->
       <div id="admin-view-participantes" class="space-y-4">
         <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-4 space-y-3">
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-            <div>
+          <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+            <div class="flex-1 min-w-0">
               <label class="block text-[11px] font-bold text-zinc-400 uppercase mb-1">Gerenciar Rifa:</label>
-              <select id="admin-select-rifa" onchange="window.adminSelecionarRifa(this.value)" class="bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2 text-xs sm:text-sm font-bold text-white"></select>
+              <select id="admin-select-rifa" onchange="window.adminSelecionarRifa(this.value)" class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2 text-xs sm:text-sm font-bold text-white"></select>
             </div>
-            <button type="button" onclick="window.copiarListaWhatsApp()" class="px-3.5 py-2.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-300 text-xs font-extrabold flex items-center justify-center gap-1.5">
-              <span>📋</span>
-              <span>Copiar Lista para WhatsApp</span>
-            </button>
+            <div class="flex flex-wrap items-center gap-2 shrink-0">
+              <button type="button" onclick="window.copiarDisponiveisWhatsApp()" class="px-3.5 py-2.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-amber-300 text-xs font-extrabold flex items-center justify-center gap-1.5 cursor-pointer">
+                <span>🟢</span>
+                <span>Disponíveis (Compartilhar)</span>
+              </button>
+              <button type="button" onclick="window.copiarListaWhatsApp()" class="px-3.5 py-2.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-300 text-xs font-extrabold flex items-center justify-center gap-1.5 cursor-pointer">
+                <span>📤</span>
+                <span>Lista Completa (Compartilhar)</span>
+              </button>
+            </div>
           </div>
 
           <!-- Busca e Filtro -->
@@ -477,10 +520,10 @@
               <select id="nova-rifa-qtd" class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2 text-xs text-white">
                 <option value="25">25 números (01 a 25)</option>
                 <option value="50">50 números (01 a 50)</option>
-                <option value="100" selected>100 números (00 a 99)</option>
-                <option value="200">200 números (000 a 199)</option>
-                <option value="500">500 números (000 a 499)</option>
-                <option value="1000">1000 números (000 a 999)</option>
+                <option value="100" selected>100 números (01 a 100)</option>
+                <option value="200">200 números (001 a 200)</option>
+                <option value="500">500 números (001 a 500)</option>
+                <option value="1000">1000 números (0001 a 1000)</option>
               </select>
             </div>
             <div>
@@ -492,7 +535,7 @@
               <input id="nova-rifa-desc" type="text" placeholder="Ex: Sorteio ao vivo no grupo assim que fechar todas as cotas." class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2 text-xs text-white" />
             </div>
           </div>
-          <button type="button" onclick="window.criarNovaRifa()" class="px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-black text-xs">
+          <button type="button" onclick="window.criarNovaRifa()" class="px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-black text-xs cursor-pointer">
             Publicar Rifa Agora
           </button>
         </div>
@@ -513,7 +556,7 @@
               <p class="text-xs text-zinc-400">Cálculo automático sobre cotas pagas confirmadas.</p>
             </div>
             <div class="flex items-center gap-2 bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-1.5">
-              <label class="text-xs text-zinc-400 font-semibold">Comissão (%):</label>
+              <label class="text-xs text-zinc-400 font-semibold">Repasse (%):</label>
               <input id="input-percentual-comissao" type="number" min="0" max="100" step="1" onchange="window.atualizarComissao(this.value)" class="w-14 bg-transparent text-right font-black text-sm text-amber-400 focus:outline-none" />
             </div>
           </div>
@@ -551,7 +594,7 @@
             </div>
           </div>
 
-          <button type="button" onclick="window.salvarConfiguracoes()" class="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 font-black text-xs">
+          <button type="button" onclick="window.salvarConfiguracoes()" class="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 font-black text-xs cursor-pointer">
             Salvar Configurações
           </button>
         </div>
@@ -561,83 +604,380 @@
   </div>
 
   <!-- Toast de Notificação -->
-  <div id="toast" class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-[100] bg-zinc-800 border border-zinc-700 text-white px-4 py-2.5 rounded-xl shadow-2xl text-xs font-bold flex items-center gap-2">
+  <div id="toast" class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-[100] bg-zinc-800 border border-zinc-700 text-white px-4 py-2.5 rounded-xl shadow-2xl text-xs font-bold flex items-center gap-2.5 max-w-[94vw]">
     <span id="toast-msg"></span>
   </div>
 
   <script>
     // =========================================================
-    // CONEXÃO SUPABASE (PRODUÇÃO - TEMPO REAL)
+    // CONEXÃO SUPABASE (PRODUÇÃO - TEMPO REAL) + CACHE LOCAL RESILIENTE
     // =========================================================
     const SUPABASE_URL = 'https://iacdatcuhlapseybparo.supabase.co';
     const SUPABASE_KEY = 'sb_publishable_ndtKXFeuEI6jQ-aIyK9DMA_iAqVMiHG';
+    const TABELA_ESTADO = 'rifa_estado';
     const REGISTRO_ID = 'principal';
+    const LOCAL_CACHE_KEY = 'rifa_digital_cache_v2';
 
-    const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+    let db = null;
+    try {
+      if (window.supabase && typeof window.supabase.createClient === 'function') {
+        db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
+          auth: {
+            persistSession: false,
+            autoRefreshToken: false
+          }
+        });
+      }
+    } catch (initErr) {
+      console.warn('Supabase inicializado em modo local:', initErr);
+    }
 
     // =========================================================
-    // ESTADO GLOBAL & DADOS INICIAIS
+    // NUMERAÇÃO SEMPRE COMEÇANDO EM 1 (SEM 00 OU 000) & ORDENAÇÃO REAL
     // =========================================================
-    function criarCotasIniciais(qtd) {
-      const pad = qtd >= 1000 ? 3 : 2;
-      const inicio = qtd >= 100 ? 0 : 1;
-      const fim = qtd >= 100 ? qtd - 1 : qtd;
+    function ordenarNumerosCotas(listaNumeros) {
+      return [...listaNumeros].sort((a, b) => Number(a) - Number(b));
+    }
+
+    function getQuantidadeDigitos(qtd) {
+      const n = Number(qtd) || 100;
+      if (n >= 1000) return 4;
+      if (n > 100) return 3;
+      return 2;
+    }
+
+    function formatarNumeroCota(numero, qtdTotal) {
+      const pad = getQuantidadeDigitos(qtdTotal);
+      const n = Math.max(1, Number(numero) || 1);
+      return String(n).padStart(pad, '0');
+    }
+
+    /**
+     * Normaliza as cotas de uma rifa garantindo início em 1 (sem 00/000)
+     * e padronização de dígitos conforme a quantidade total da rifa.
+     */
+    function normalizarCotasRifa(rifa) {
+      if (!rifa || typeof rifa !== 'object') return;
+      if (!rifa.cotas || typeof rifa.cotas !== 'object') {
+        rifa.cotas = {};
+      }
+      const qtd = Math.max(1, Number(rifa.qtdNumeros) || Object.keys(rifa.cotas).length || 100);
+      const pad = getQuantidadeDigitos(qtd);
+      const cotasNormalizadas = {};
+
+      for (let i = 1; i <= qtd; i++) {
+        const chaveBase = String(i).padStart(pad, '0');
+        cotasNormalizadas[chaveBase] = { status: 'livre', nome: '', telefone: '', reservadoEm: null };
+      }
+
+      Object.entries(rifa.cotas).forEach(([chave, valor]) => {
+        const numBruto = Number(chave);
+        if (Number.isNaN(numBruto)) return;
+        const numAjustado = numBruto === 0 ? qtd : numBruto;
+        if (numAjustado < 1 || numAjustado > qtd) return;
+
+        const chavePadronizada = String(numAjustado).padStart(pad, '0');
+        const info = valor && typeof valor === 'object' ? valor : {};
+        const statusValido = ['livre', 'reservado', 'pago'].includes(info.status) ? info.status : 'livre';
+
+        const atual = cotasNormalizadas[chavePadronizada];
+        if (atual && atual.status !== 'livre' && statusValido === 'livre') return;
+
+        cotasNormalizadas[chavePadronizada] = {
+          status: statusValido,
+          nome: String(info.nome || ''),
+          telefone: String(info.telefone || ''),
+          reservadoEm: info.reservadoEm || null
+        };
+      });
+
+      rifa.cotas = cotasNormalizadas;
+    }
+
+    /**
+     * Cria todas as cotas de 1 até qtd (ex: 01 a 50, 01 a 100, 001 a 200, 0001 a 1000).
+     */
+    function criarCotasIniciais(qtd, preenchidas = []) {
+      const total = Math.max(1, Number(qtd) || 100);
+      const pad = getQuantidadeDigitos(total);
       const cotas = {};
-      for (let i = inicio; i <= fim; i++) {
+
+      for (let i = 1; i <= total; i++) {
         const num = String(i).padStart(pad, '0');
         cotas[num] = { status: 'livre', nome: '', telefone: '', reservadoEm: null };
       }
+
+      preenchidas.forEach(item => {
+        const n = Math.max(1, Math.min(total, Number(item.num) || 1));
+        const numPadronizado = String(n).padStart(pad, '0');
+        if (cotas[numPadronizado]) {
+          cotas[numPadronizado] = {
+            status: item.status,
+            nome: item.nome,
+            telefone: item.telefone,
+            reservadoEm: Date.now() - 3600000
+          };
+        }
+      });
+
       return cotas;
     }
 
-    const ESTADO_PADRAO = {
-      config: {
-        nomeSite: 'Rifa Digital Oficial',
-        chavePix: 'suachavepix@email.com',
-        favorecidoPix: 'Organizador Oficial',
-        whatsapp: '5511999999999',
-        senhaAdmin: '123',
-        comissaoPercentual: 15
-      },
-      rifas: [
-        {
-          id: 'rifa-demo-1',
-          titulo: 'Rifa Pix R$ 500,00 Relâmpago',
-          premio: 'R$ 500,00 na conta via Pix',
-          descricao: 'Sorteio ao vivo pelo WhatsApp assim que todas as cotas forem pagas!',
-          valorCota: 10.00,
-          qtdNumeros: 100,
-          status: 'ativa',
-          criadaEm: Date.now(),
-          encerradaEm: null,
-          ganhador: null,
-          cotas: criarCotasIniciais(100)
-        }
-      ]
-    };
+    // =========================================================
+    // ESTADO INICIAL COMPLETO (3 RIFAS ATIVAS + 3 HISTÓRICO + REPASSE 5%)
+    // =========================================================
+    function criarEstadoPadrao() {
+      const agora = Date.now();
+      const umDiaMs = 24 * 60 * 60 * 1000;
 
-    let appState = JSON.parse(JSON.stringify(ESTADO_PADRAO));
+      return {
+        config: {
+          nomeSite: 'Rifa Digital Oficial',
+          chavePix: 'suachavepix@email.com',
+          favorecidoPix: 'Organizador Oficial',
+          whatsapp: '5511999999999',
+          senhaAdmin: '123',
+          comissaoPercentual: 5
+        },
+        rifas: [
+          {
+            id: 'rifa-ativa-1',
+            titulo: '🎟️ Rifa Pix R$ 500,00 Relâmpago',
+            premio: 'R$ 500,00 na conta via Pix',
+            descricao: 'Números de 01 a 100. Sorteio ao vivo pelo WhatsApp assim que todas as cotas forem pagas!',
+            valorCota: 10.00,
+            qtdNumeros: 100,
+            status: 'ativa',
+            criadaEm: agora - 7200000,
+            encerradaEm: null,
+            ganhador: null,
+            cotas: criarCotasIniciais(100, [
+              { num: 3, status: 'pago', nome: 'Carlos Eduardo', telefone: '11987654321' },
+              { num: 7, status: 'pago', nome: 'Mariana Souza', telefone: '11991234567' },
+              { num: 11, status: 'pago', nome: 'Rafael Mendes', telefone: '11982345678' },
+              { num: 15, status: 'reservado', nome: 'Fernanda Lima', telefone: '11993456789' },
+              { num: 22, status: 'pago', nome: 'Lucas Oliveira', telefone: '11994567890' },
+              { num: 28, status: 'reservado', nome: 'Juliana Costa', telefone: '11985678901' },
+              { num: 34, status: 'pago', nome: 'Bruno Santos', telefone: '11996789012' },
+              { num: 41, status: 'pago', nome: 'Patrícia Alves', telefone: '11987890123' },
+              { num: 48, status: 'reservado', nome: 'Diego Ferreira', telefone: '11998901234' },
+              { num: 55, status: 'pago', nome: 'Rodrigo Rocha', telefone: '11989012345' },
+              { num: 63, status: 'pago', nome: 'Amanda Ribeiro', telefone: '11992233445' },
+              { num: 70, status: 'reservado', nome: 'Camila Martins', telefone: '11990123456' },
+              { num: 77, status: 'pago', nome: 'Beatriz Gomes', telefone: '11994455667' },
+              { num: 84, status: 'pago', nome: 'Thiago Pereira', telefone: '11981122334' },
+              { num: 91, status: 'reservado', nome: 'Gustavo Carvalho', telefone: '11983344556' },
+              { num: 100, status: 'pago', nome: 'Carlos Eduardo', telefone: '11987654321' }
+            ])
+          },
+          {
+            id: 'rifa-ativa-2',
+            titulo: '🎟️ iPhone 15 Pro Max 256GB',
+            premio: 'iPhone 15 Pro Max lacrado ou R$ 6.500 no Pix',
+            descricao: 'Números de 001 a 200. Aparelho novo lacrado com nota fiscal ou Pix imediato à escolha do ganhador.',
+            valorCota: 25.00,
+            qtdNumeros: 200,
+            status: 'ativa',
+            criadaEm: agora - 14400000,
+            encerradaEm: null,
+            ganhador: null,
+            cotas: criarCotasIniciais(200, [
+              { num: 5, status: 'pago', nome: 'Marcelo Nogueira', telefone: '11991112222' },
+              { num: 12, status: 'pago', nome: 'Renata Vasconcelos', telefone: '11992223333' },
+              { num: 19, status: 'reservado', nome: 'Felipe Andrade', telefone: '11993334444' },
+              { num: 27, status: 'pago', nome: 'Aline Castro', telefone: '11994445555' },
+              { num: 44, status: 'reservado', nome: 'Henrique Dias', telefone: '11995556666' },
+              { num: 58, status: 'pago', nome: 'Sabrina Moraes', telefone: '11996667777' },
+              { num: 72, status: 'pago', nome: 'Vinícius Teixeira', telefone: '11997778888' },
+              { num: 89, status: 'reservado', nome: 'Tatiane Barbosa', telefone: '11998889999' },
+              { num: 105, status: 'pago', nome: 'Danilo Correia', telefone: '11983453456' },
+              { num: 124, status: 'pago', nome: 'Priscila Cunha', telefone: '11984564567' },
+              { num: 150, status: 'reservado', nome: 'Eduardo Farias', telefone: '11985675678' },
+              { num: 178, status: 'pago', nome: 'Natália Rezende', telefone: '11986786789' },
+              { num: 200, status: 'pago', nome: 'Marcelo Nogueira', telefone: '11991112222' }
+            ])
+          },
+          {
+            id: 'rifa-ativa-3',
+            titulo: '🎟️ Kit Churrasco + R$ 300 no Pix',
+            premio: 'Kit Churrasco Completo + R$ 300,00 no Pix',
+            descricao: 'Números de 01 a 50. Rifa rápida para o final de semana, fechou sorteou!',
+            valorCota: 15.00,
+            qtdNumeros: 50,
+            status: 'ativa',
+            criadaEm: agora - 21600000,
+            encerradaEm: null,
+            ganhador: null,
+            cotas: criarCotasIniciais(50, [
+              { num: 2, status: 'pago', nome: 'Roberto Almeida', telefone: '11971112222' },
+              { num: 8, status: 'pago', nome: 'Cláudia Batista', telefone: '11972223333' },
+              { num: 14, status: 'reservado', nome: 'Sérgio Ramos', telefone: '11973334444' },
+              { num: 21, status: 'pago', nome: 'Fábio Azevedo', telefone: '11974445555' },
+              { num: 33, status: 'reservado', nome: 'Débora Santana', telefone: '11975556666' },
+              { num: 42, status: 'pago', nome: 'André Luiz', telefone: '11976667777' },
+              { num: 50, status: 'pago', nome: 'Cristiane Melo', telefone: '11977778888' }
+            ])
+          },
+          {
+            id: 'rifa-hist-1',
+            titulo: 'Rifa Pix R$ 1.000,00 Especial',
+            premio: 'R$ 1.000,00 direto na conta via Pix',
+            descricao: 'Sorteio auditado ao vivo.',
+            valorCota: 20.00,
+            qtdNumeros: 100,
+            status: 'encerrada',
+            criadaEm: agora - (3 * umDiaMs),
+            encerradaEm: agora - (1 * umDiaMs),
+            ganhador: { numero: '47', nome: 'Mariana Souza' },
+            cotas: criarCotasIniciais(100)
+          },
+          {
+            id: 'rifa-hist-2',
+            titulo: 'Smart TV 55" 4K UHD',
+            premio: 'Smart TV Samsung 55" 4K ou R$ 2.400 no Pix',
+            descricao: 'Sorteio auditado ao vivo.',
+            valorCota: 25.00,
+            qtdNumeros: 100,
+            status: 'encerrada',
+            criadaEm: agora - (4 * umDiaMs),
+            encerradaEm: agora - (1.5 * umDiaMs),
+            ganhador: { numero: '19', nome: 'Carlos Eduardo' },
+            cotas: criarCotasIniciais(100)
+          },
+          {
+            id: 'rifa-hist-3',
+            titulo: 'Rifa Relâmpago R$ 300,00',
+            premio: 'R$ 300,00 na conta via Pix',
+            descricao: 'Sorteio auditado ao vivo.',
+            valorCota: 10.00,
+            qtdNumeros: 50,
+            status: 'encerrada',
+            criadaEm: agora - (5 * umDiaMs),
+            encerradaEm: agora - (2 * umDiaMs),
+            ganhador: { numero: '34', nome: 'Lucas Oliveira' },
+            cotas: criarCotasIniciais(50)
+          }
+        ]
+      };
+    }
+
+    let appState = criarEstadoPadrao();
     let abaPublicaAtual = 'abertas';
     let rifaSelecionadaId = null;
     let adminRifaId = null;
     let filtroCotaAtual = 'todos';
     let carrinho = [];
     let salvandoNoBanco = false;
+    let realtimeChannel = null;
+    let modoNuvemAtivo = false;
 
     // =========================================================
-    // SINCRONIZAÇÃO COM SUPABASE (LOAD, SAVE & REALTIME)
+    // CACHE LOCAL (localStorage) + SANITIZAÇÃO + SINCRONIZAÇÃO SUPABASE
     // =========================================================
-    function atualizarStatusConexao(online, texto) {
+    function sanitizarEstadoParaGravacao(estadoBruto) {
+      const padrao = criarEstadoPadrao();
+      const base = estadoBruto && typeof estadoBruto === 'object' ? estadoBruto : padrao;
+
+      const cfgRaw = base.config && typeof base.config === 'object' ? base.config : {};
+      const comissaoNum = Number(cfgRaw.comissaoPercentual);
+      const configSanitizada = {
+        nomeSite: String(cfgRaw.nomeSite || padrao.config.nomeSite).trim() || padrao.config.nomeSite,
+        chavePix: String(cfgRaw.chavePix ?? padrao.config.chavePix).trim(),
+        favorecidoPix: String(cfgRaw.favorecidoPix ?? padrao.config.favorecidoPix).trim(),
+        whatsapp: String(cfgRaw.whatsapp ?? padrao.config.whatsapp).trim(),
+        senhaAdmin: String(cfgRaw.senhaAdmin || padrao.config.senhaAdmin).trim() || '123',
+        comissaoPercentual: Number.isFinite(comissaoNum)
+          ? Math.max(0, Math.min(100, comissaoNum))
+          : 5
+      };
+
+      const rifasRaw = Array.isArray(base.rifas) ? base.rifas : [];
+      const rifasSanitizadas = rifasRaw
+        .filter(r => r && typeof r === 'object' && r.id)
+        .map(r => {
+          const qtd = Math.max(1, Number(r.qtdNumeros) || 100);
+          const valor = Number(r.valorCota);
+          const copiaRifa = {
+            id: String(r.id),
+            titulo: String(r.titulo || 'Rifa sem título'),
+            premio: String(r.premio || 'Prêmio oficial'),
+            descricao: String(r.descricao || ''),
+            valorCota: Number.isFinite(valor) && valor > 0 ? Number(valor.toFixed(2)) : 10,
+            qtdNumeros: qtd,
+            status: r.status === 'encerrada' ? 'encerrada' : 'ativa',
+            criadaEm: Number(r.criadaEm) || Date.now(),
+            encerradaEm: r.encerradaEm ? Number(r.encerradaEm) : null,
+            ganhador: r.ganhador && typeof r.ganhador === 'object'
+              ? {
+                  numero: String(r.ganhador.numero || '--'),
+                  nome: String(r.ganhador.nome || 'Não informado')
+                }
+              : null,
+            cotas: r.cotas && typeof r.cotas === 'object' ? r.cotas : criarCotasIniciais(qtd)
+          };
+          normalizarCotasRifa(copiaRifa);
+          return copiaRifa;
+        });
+
+      return JSON.parse(JSON.stringify({
+        config: configSanitizada,
+        rifas: rifasSanitizadas
+      }));
+    }
+
+    function salvarNoCacheLocal(estado) {
+      try {
+        localStorage.setItem(LOCAL_CACHE_KEY, JSON.stringify(estado));
+      } catch (e) {
+        console.warn('Não foi possível gravar no localStorage:', e);
+      }
+    }
+
+    function lerDoCacheLocal() {
+      try {
+        const raw = localStorage.getItem(LOCAL_CACHE_KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object' && Array.isArray(parsed.rifas)) {
+          return sanitizarEstadoParaGravacao(parsed);
+        }
+      } catch (e) {
+        console.warn('Cache local inválido ignorado:', e);
+      }
+      return null;
+    }
+
+    function atualizarStatusConexao(modo, textoCustom) {
       const dot = document.getElementById('status-sync-dot');
       const label = document.getElementById('status-sync-text');
+      const subAdmin = document.getElementById('admin-status-subtitulo');
+      const bannerAdmin = document.getElementById('admin-banner-sync');
+
       if (!dot || !label) return;
-      if (online) {
+
+      if (modo === 'online') {
+        modoNuvemAtivo = true;
         dot.className = 'w-2 h-2 rounded-full bg-emerald-400';
-        label.textContent = texto || 'Ao vivo';
+        label.textContent = textoCustom || '● Ao vivo';
         label.className = 'text-[11px] font-semibold text-emerald-400';
+        if (subAdmin) {
+          subAdmin.textContent = '● Sincronizado em tempo real com Supabase (sem expiração automática)';
+          subAdmin.className = 'text-[11px] text-emerald-400 font-semibold';
+        }
+        if (bannerAdmin) bannerAdmin.classList.add('hidden');
+      } else if (modo === 'local') {
+        modoNuvemAtivo = false;
+        dot.className = 'w-2 h-2 rounded-full bg-amber-400';
+        label.textContent = textoCustom || '● Modo Local';
+        label.className = 'text-[11px] font-semibold text-amber-400';
+        if (subAdmin) {
+          subAdmin.textContent = '● Modo Local ativo (dados salvos neste aparelho)';
+          subAdmin.className = 'text-[11px] text-amber-400 font-semibold';
+        }
+        if (bannerAdmin) bannerAdmin.classList.remove('hidden');
       } else {
         dot.className = 'w-2 h-2 rounded-full bg-amber-400 animate-pulse';
-        label.textContent = texto || 'Sincronizando...';
+        label.textContent = textoCustom || 'Sincronizando...';
         label.className = 'text-[11px] font-medium text-amber-400';
       }
     }
@@ -657,9 +997,27 @@
     }
 
     async function carregarEstadoInicial() {
+      const cacheLocal = lerDoCacheLocal();
+      if (cacheLocal) {
+        appState = cacheLocal;
+        limparHistoricoExpirado(appState);
+        sincronizarSelecoes();
+        renderTudo();
+      } else {
+        appState = criarEstadoPadrao();
+        salvarNoCacheLocal(appState);
+        sincronizarSelecoes();
+        renderTudo();
+      }
+
+      if (!db) {
+        atualizarStatusConexao('local', '● Modo Local');
+        return;
+      }
+
       try {
         const { data, error } = await db
-          .from('rifa_estado')
+          .from(TABELA_ESTADO)
           .select('dados')
           .eq('id', REGISTRO_ID)
           .maybeSingle();
@@ -667,81 +1025,142 @@
         if (error) throw error;
 
         if (data && data.dados) {
-          appState = data.dados;
-          if (!appState.config) appState.config = ESTADO_PADRAO.config;
-          if (!Array.isArray(appState.rifas)) appState.rifas = [];
+          appState = sanitizarEstadoParaGravacao(data.dados);
           const expirou = limparHistoricoExpirado(appState);
-          if (expirou) await salvarEstadoNoBanco();
+          salvarNoCacheLocal(appState);
+          if (expirou) {
+            await salvarEstadoNoBanco();
+          }
         } else {
           await salvarEstadoNoBanco();
         }
 
-        atualizarStatusConexao(true, 'Ao vivo');
+        atualizarStatusConexao('online', '● Ao vivo');
         sincronizarSelecoes();
         renderTudo();
       } catch (err) {
-        console.error('Erro ao carregar Supabase:', err);
-        atualizarStatusConexao(false, 'Reconectando...');
-        sincronizarSelecoes();
-        renderTudo();
+        console.info('Supabase inacessível neste ambiente, operando em Modo Local:', err?.message || err);
+        atualizarStatusConexao('local', '● Modo Local');
       }
     }
 
     async function salvarEstadoNoBanco() {
+      const estadoSanitizado = sanitizarEstadoParaGravacao(appState);
+      appState = estadoSanitizado;
+
+      salvarNoCacheLocal(estadoSanitizado);
+
+      if (!db) {
+        atualizarStatusConexao('local', '● Modo Local');
+        return false;
+      }
+
       salvandoNoBanco = true;
-      atualizarStatusConexao(false, 'Salvando...');
+      atualizarStatusConexao('sync', 'Salvando...');
+
       try {
         const { error } = await db
-          .from('rifa_estado')
-          .upsert({
-            id: REGISTRO_ID,
-            dados: appState,
-            atualizado_em: new Date().toISOString()
-          });
+          .from(TABELA_ESTADO)
+          .upsert(
+            {
+              id: REGISTRO_ID,
+              dados: estadoSanitizado,
+              atualizado_em: new Date().toISOString()
+            },
+            { onConflict: 'id' }
+          );
+
         if (error) throw error;
-        atualizarStatusConexao(true, 'Ao vivo');
+
+        atualizarStatusConexao('online', '● Ao vivo');
+        return true;
       } catch (err) {
-        console.error('Erro ao salvar no Supabase:', err);
-        mostrarToast('⚠️ Falha de conexão. Tente novamente.');
-        atualizarStatusConexao(false, 'Erro de rede');
+        console.info('Alteração mantida no cache local (Supabase offline/sandbox):', err?.message || err);
+        atualizarStatusConexao('local', '● Modo Local');
+        return false;
       } finally {
         salvandoNoBanco = false;
       }
     }
 
+    window.tentarSincronizarNovamente = async function() {
+      const btnRetry = document.getElementById('btn-retry-sync');
+      if (btnRetry) {
+        btnRetry.disabled = true;
+        btnRetry.textContent = 'Sincronizando...';
+      }
+      try {
+        const ok = await salvarEstadoNoBanco();
+        if (ok) {
+          iniciarRealtime();
+          mostrarToast('✅ Sincronizado com o Supabase (● Ao vivo)!');
+        } else {
+          mostrarToast('ℹ️ Salvo localmente. A nuvem será sincronizada quando houver conexão.');
+        }
+      } finally {
+        if (btnRetry) {
+          btnRetry.disabled = false;
+          btnRetry.textContent = 'Sincronizar Agora';
+        }
+      }
+    };
+
     function iniciarRealtime() {
-      db.channel('rifa-realtime-channel')
-        .on(
-          'postgres_changes',
-          { event: '*', schema: 'public', table: 'rifa_estado', filter: `id=eq.${REGISTRO_ID}` },
-          (payload) => {
-            if (salvandoNoBanco) return;
-            if (payload.new && payload.new.dados) {
-              appState = payload.new.dados;
-              // Remove do carrinho números que acabaram de ser pegos por outra pessoa
-              const rifaAtiva = getRifaSelecionada();
-              if (rifaAtiva && carrinho.length > 0) {
-                const antes = carrinho.length;
-                carrinho = carrinho.filter(num => rifaAtiva.cotas[num]?.status === 'livre');
-                if (carrinho.length < antes) {
-                  mostrarToast('ℹ️ Algum número selecionado foi reservado agora.');
+      if (!db) return;
+
+      if (realtimeChannel) {
+        try {
+          db.removeChannel(realtimeChannel);
+        } catch (e) {}
+      }
+
+      try {
+        realtimeChannel = db
+          .channel('rifa-realtime-channel')
+          .on(
+            'postgres_changes',
+            { event: '*', schema: 'public', table: TABELA_ESTADO, filter: `id=eq.${REGISTRO_ID}` },
+            (payload) => {
+              if (salvandoNoBanco) return;
+              if (payload.new && payload.new.dados) {
+                appState = sanitizarEstadoParaGravacao(payload.new.dados);
+                salvarNoCacheLocal(appState);
+
+                const rifaAtiva = getRifaSelecionada();
+                if (rifaAtiva && carrinho.length > 0) {
+                  const antes = carrinho.length;
+                  carrinho = carrinho.filter(num => rifaAtiva.cotas[num]?.status === 'livre');
+                  if (carrinho.length < antes) {
+                    mostrarToast('ℹ️ Algum número selecionado foi reservado agora por outra pessoa.');
+                  }
                 }
+                sincronizarSelecoes();
+                renderTudo();
+                atualizarStatusConexao('online', '● Ao vivo');
               }
-              sincronizarSelecoes();
-              renderTudo();
-              atualizarStatusConexao(true, 'Ao vivo');
             }
-          }
-        )
-        .subscribe((status) => {
-          if (status === 'SUBSCRIBED') {
-            atualizarStatusConexao(true, 'Ao vivo');
-          }
-        });
+          )
+          .subscribe((status) => {
+            if (status === 'SUBSCRIBED') {
+              atualizarStatusConexao('online', '● Ao vivo');
+            } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+              atualizarStatusConexao('local', '● Modo Local');
+            }
+          });
+      } catch (e) {
+        atualizarStatusConexao('local', '● Modo Local');
+      }
     }
 
+    document.addEventListener('visibilitychange', async () => {
+      if (document.visibilityState === 'visible') {
+        await carregarEstadoInicial();
+        iniciarRealtime();
+      }
+    });
+
     // =========================================================
-    // AUXILIARES DE ESTADO E FORMATAÇÃO
+    // AUXILIARES DE ESTADO, FORMATAÇÃO, CLIPBOARD E COMPARTILHAMENTO NATIVO
     // =========================================================
     function formatarMoeda(valor) {
       return Number(valor || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
@@ -754,7 +1173,60 @@
       txt.textContent = msg;
       el.classList.remove('hidden');
       clearTimeout(window._toastTimer);
-      window._toastTimer = setTimeout(() => el.classList.add('hidden'), 3200);
+      window._toastTimer = setTimeout(() => el.classList.add('hidden'), 3400);
+    }
+
+    function copiarTextoSegura(texto) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(texto).catch(() => {
+          copiarViaTextarea(texto);
+        });
+        return;
+      }
+      copiarViaTextarea(texto);
+    }
+
+    function copiarViaTextarea(texto) {
+      const temp = document.createElement('textarea');
+      temp.value = texto;
+      temp.setAttribute('readonly', '');
+      temp.style.position = 'fixed';
+      temp.style.opacity = '0';
+      document.body.appendChild(temp);
+      temp.select();
+      temp.setSelectionRange(0, 99999);
+      try {
+        document.execCommand('copy');
+      } catch (err) {
+        console.warn('Falha ao copiar via textarea:', err);
+      }
+      document.body.removeChild(temp);
+    }
+
+    /**
+     * Dispara a gaveta nativa de compartilhamento (Web Share API) no mobile
+     * para o usuário escolher WhatsApp, Messenger, Instagram, etc.
+     * Caso o navegador/desktop não suporte, copia automaticamente para a área de transferência.
+     */
+    async function compartilharTextoNativo(titulo, textoMensagem, mensagemFallbackToast) {
+      if (navigator.share && typeof navigator.share === 'function') {
+        try {
+          await navigator.share({
+            title: titulo,
+            text: textoMensagem
+          });
+          return;
+        } catch (err) {
+          // Se o usuário apenas fechou a gaveta de compartilhamento, não faz nada
+          if (err && err.name === 'AbortError') {
+            return;
+          }
+          // Se falhar por restrição de iframe/desktop, segue para fallback de cópia
+        }
+      }
+
+      copiarTextoSegura(textoMensagem);
+      mostrarToast(mensagemFallbackToast || '📋 Texto copiado para compartilhar!');
     }
 
     function getRifasAtivas() {
@@ -789,7 +1261,7 @@
     // RENDERIZAÇÃO PÚBLICA
     // =========================================================
     function renderTudo() {
-      document.getElementById('header-titulo').textContent = appState.config.nomeSite || 'Rifa Digital';
+      document.getElementById('header-titulo').textContent = appState.config.nomeSite || 'Rifa Digital Oficial';
       renderSeletorPublico();
       renderRifaAtiva();
       renderHistorico();
@@ -807,13 +1279,13 @@
       const viewHist = document.getElementById('view-historico');
 
       if (aba === 'abertas') {
-        btnAbertas.className = 'py-2 px-3 rounded-lg text-xs sm:text-sm font-bold transition-all bg-amber-500 text-zinc-950 shadow';
-        btnHist.className = 'py-2 px-3 rounded-lg text-xs sm:text-sm font-bold transition-all text-zinc-400 hover:text-white';
+        btnAbertas.className = 'py-2.5 px-3 rounded-lg text-xs sm:text-sm font-bold transition-all bg-amber-500 text-zinc-950 shadow cursor-pointer';
+        btnHist.className = 'py-2.5 px-3 rounded-lg text-xs sm:text-sm font-bold transition-all text-zinc-400 hover:text-white cursor-pointer';
         viewAbertas.classList.remove('hidden');
         viewHist.classList.add('hidden');
       } else {
-        btnHist.className = 'py-2 px-3 rounded-lg text-xs sm:text-sm font-bold transition-all bg-amber-500 text-zinc-950 shadow';
-        btnAbertas.className = 'py-2 px-3 rounded-lg text-xs sm:text-sm font-bold transition-all text-zinc-400 hover:text-white';
+        btnHist.className = 'py-2.5 px-3 rounded-lg text-xs sm:text-sm font-bold transition-all bg-amber-500 text-zinc-950 shadow cursor-pointer';
+        btnAbertas.className = 'py-2.5 px-3 rounded-lg text-xs sm:text-sm font-bold transition-all text-zinc-400 hover:text-white cursor-pointer';
         viewHist.classList.remove('hidden');
         viewAbertas.classList.add('hidden');
         document.getElementById('barra-carrinho').classList.add('hidden');
@@ -834,7 +1306,8 @@
       boxSeletor.classList.remove('hidden');
       select.innerHTML = ativas.map(r => {
         const selected = r.id === rifaSelecionadaId ? 'selected' : '';
-        return `<option value="${r.id}" ${selected}>🎟️ ${r.titulo} — ${formatarMoeda(r.valorCota)}</option>`;
+        const tituloLimpo = r.titulo.replace(/^🎟️\s*/, '');
+        return `<option value="${r.id}" ${selected}>🎟️ ${tituloLimpo} — ${formatarMoeda(r.valorCota)}</option>`;
       }).join('');
     }
 
@@ -857,6 +1330,7 @@
         return;
       }
 
+      normalizarCotasRifa(rifa);
       semRifas.classList.add('hidden');
       container.classList.remove('hidden');
 
@@ -885,7 +1359,6 @@
       document.getElementById('count-reservado').textContent = reserv;
       document.getElementById('count-pago').textContent = pagos;
 
-      // Atualiza estilo dos botões de filtro
       document.querySelectorAll('.filtro-cota-btn').forEach(btn => {
         const f = btn.getAttribute('data-filtro');
         if (f === filtroCotaAtual) {
@@ -896,7 +1369,7 @@
       });
 
       const grid = document.getElementById('grid-cotas');
-      const numerosOrdenados = Object.keys(rifa.cotas).sort();
+      const numerosOrdenados = ordenarNumerosCotas(Object.keys(rifa.cotas));
 
       grid.innerHTML = numerosOrdenados
         .filter(num => filtroCotaAtual === 'todos' || rifa.cotas[num].status === filtroCotaAtual)
@@ -920,13 +1393,13 @@
           }
           if (selecionado) {
             return `
-              <button type="button" onclick="window.toggleCota('${num}')" class="cota-btn py-2.5 rounded-xl bg-emerald-500 border border-emerald-300 text-zinc-950 font-black text-xs sm:text-sm shadow-md shadow-emerald-500/25">
+              <button type="button" onclick="window.toggleCota('${num}')" class="cota-btn py-2.5 rounded-xl bg-emerald-500 border border-emerald-300 text-zinc-950 font-black text-xs sm:text-sm shadow-md shadow-emerald-500/25 cursor-pointer">
                 ${num}
               </button>
             `;
           }
           return `
-            <button type="button" onclick="window.toggleCota('${num}')" class="cota-btn py-2.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-700/90 text-zinc-100 font-bold text-xs sm:text-sm">
+            <button type="button" onclick="window.toggleCota('${num}')" class="cota-btn py-2.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-700/90 text-zinc-100 font-bold text-xs sm:text-sm cursor-pointer">
               ${num}
             </button>
           `;
@@ -947,7 +1420,7 @@
         carrinho.splice(idx, 1);
       } else {
         carrinho.push(num);
-        carrinho.sort();
+        carrinho = ordenarNumerosCotas(carrinho);
       }
       renderRifaAtiva();
       renderCarrinho();
@@ -957,7 +1430,7 @@
       const rifa = getRifaSelecionada();
       if (!rifa) return;
 
-      const disponiveis = Object.keys(rifa.cotas).filter(
+      const disponiveis = ordenarNumerosCotas(Object.keys(rifa.cotas)).filter(
         num => rifa.cotas[num].status === 'livre' && !carrinho.includes(num)
       );
 
@@ -972,10 +1445,10 @@
         const escolhido = disponiveis.splice(randIdx, 1)[0];
         carrinho.push(escolhido);
       }
-      carrinho.sort();
+      carrinho = ordenarNumerosCotas(carrinho);
       renderRifaAtiva();
       renderCarrinho();
-      mostrarToast(`🎲 +${pegar} número(s) adicionado(s)!`);
+      mostrarToast(`+${pegar} número(s) aleatório(s) selecionado(s)!`);
     };
 
     window.limparCarrinho = function() {
@@ -993,6 +1466,7 @@
         return;
       }
 
+      carrinho = ordenarNumerosCotas(carrinho);
       barra.classList.remove('hidden');
       const total = carrinho.length * Number(rifa.valorCota);
       document.getElementById('carrinho-qtd').textContent = `${carrinho.length} ${carrinho.length === 1 ? 'cota' : 'cotas'}`;
@@ -1039,12 +1513,13 @@
     }
 
     // =========================================================
-    // CHECKOUT & RESERVA COM VERIFICAÇÃO DE CONFLITO
+    // CHECKOUT & RESERVA (SEM EXPIRAÇÃO AUTOMÁTICA DE 10 MINUTOS)
     // =========================================================
     window.abrirModalCheckout = function() {
       const rifa = getRifaSelecionada();
       if (!rifa || carrinho.length === 0) return;
 
+      carrinho = ordenarNumerosCotas(carrinho);
       const total = carrinho.length * Number(rifa.valorCota);
       document.getElementById('checkout-resumo-qtd').textContent = `${carrinho.length} cota(s)`;
       document.getElementById('checkout-resumo-numeros').textContent = carrinho.join(', ');
@@ -1074,18 +1549,23 @@
 
       const btn = document.getElementById('btn-confirmar-reserva');
       btn.disabled = true;
-      btn.textContent = 'Verificando disponibilidade...';
+      btn.textContent = 'Confirmando reserva...';
 
       try {
-        // Busca estado mais recente no Supabase antes de gravar para evitar venda duplicada
-        const { data, error } = await db
-          .from('rifa_estado')
-          .select('dados')
-          .eq('id', REGISTRO_ID)
-          .maybeSingle();
+        if (db && modoNuvemAtivo) {
+          try {
+            const { data, error } = await db
+              .from(TABELA_ESTADO)
+              .select('dados')
+              .eq('id', REGISTRO_ID)
+              .maybeSingle();
 
-        if (!error && data && data.dados) {
-          appState = data.dados;
+            if (!error && data && data.dados) {
+              appState = sanitizarEstadoParaGravacao(data.dados);
+            }
+          } catch (fetchErr) {
+            console.info('Prosseguindo com estado local para reserva:', fetchErr?.message || fetchErr);
+          }
         }
 
         const rifa = getRifaSelecionada();
@@ -1095,6 +1575,7 @@
           return;
         }
 
+        normalizarCotasRifa(rifa);
         const ocupadosAgora = carrinho.filter(num => rifa.cotas[num]?.status !== 'livre');
         if (ocupadosAgora.length > 0) {
           carrinho = carrinho.filter(num => rifa.cotas[num]?.status === 'livre');
@@ -1105,7 +1586,7 @@
           return;
         }
 
-        const numerosReservados = [...carrinho];
+        const numerosReservados = ordenarNumerosCotas(carrinho);
         const total = numerosReservados.length * Number(rifa.valorCota);
 
         numerosReservados.forEach(num => {
@@ -1119,7 +1600,6 @@
 
         await salvarEstadoNoBanco();
 
-        // Prepara tela de Pix Copia e Cola
         document.getElementById('pix-favorecido-nome').textContent = appState.config.favorecidoPix || 'Organizador';
         document.getElementById('pix-valor-exato').textContent = formatarMoeda(total);
         document.getElementById('pix-chave-display').value = appState.config.chavePix || '';
@@ -1148,8 +1628,7 @@
 
     window.copiarChavePix = function() {
       const input = document.getElementById('pix-chave-display');
-      input.select();
-      navigator.clipboard?.writeText(input.value);
+      copiarTextoSegura(input.value);
       mostrarToast('✅ Chave Pix copiada!');
     };
 
@@ -1202,9 +1681,9 @@
       document.querySelectorAll('.admin-tab-btn').forEach(btn => {
         const tab = btn.getAttribute('data-admin-tab');
         if (tab === aba) {
-          btn.className = 'admin-tab-btn py-2 px-3 rounded-xl text-xs font-extrabold bg-amber-500 text-zinc-950';
+          btn.className = 'admin-tab-btn py-2.5 px-3 rounded-xl text-xs font-extrabold bg-amber-500 text-zinc-950 cursor-pointer';
         } else {
-          btn.className = 'admin-tab-btn py-2 px-3 rounded-xl text-xs font-extrabold text-zinc-400 hover:text-white';
+          btn.className = 'admin-tab-btn py-2.5 px-3 rounded-xl text-xs font-extrabold text-zinc-400 hover:text-white cursor-pointer';
         }
       });
       renderPainelAdmin();
@@ -1213,7 +1692,6 @@
     function renderPainelAdmin() {
       sincronizarSelecoes();
 
-      // Preenche seletor de rifas no Admin
       const selAdmin = document.getElementById('admin-select-rifa');
       selAdmin.innerHTML = (appState.rifas || []).map(r => {
         const tag = r.status === 'ativa' ? '🟢 Ativa' : '🏆 Encerrada';
@@ -1240,12 +1718,13 @@
         return;
       }
 
+      normalizarCotasRifa(rifa);
       const busca = (document.getElementById('admin-busca-participante').value || '').toLowerCase().trim();
       const filtroStatus = document.getElementById('admin-filtro-status').value;
 
-      // Agrupa por comprador (nome + telefone + status)
       const grupos = {};
-      Object.entries(rifa.cotas).forEach(([num, info]) => {
+      ordenarNumerosCotas(Object.keys(rifa.cotas)).forEach(num => {
+        const info = rifa.cotas[num];
         if (info.status === 'livre') return;
         if (filtroStatus !== 'todos' && info.status !== filtroStatus) return;
 
@@ -1266,7 +1745,7 @@
         return (
           g.nome.toLowerCase().includes(busca) ||
           g.telefone.toLowerCase().includes(busca) ||
-          g.numeros.some(n => n.includes(busca))
+          g.numeros.some(n => n.toLowerCase().includes(busca))
         );
       });
 
@@ -1276,7 +1755,7 @@
       }
 
       container.innerHTML = lista.map(g => {
-        g.numeros.sort();
+        g.numeros = ordenarNumerosCotas(g.numeros);
         const total = g.numeros.length * Number(rifa.valorCota);
         const pago = g.status === 'pago';
         const numsJson = encodeURIComponent(JSON.stringify(g.numeros));
@@ -1296,15 +1775,15 @@
 
             <div class="flex items-center gap-2 shrink-0">
               ${!pago ? `
-                <button type="button" onclick="window.alterarStatusCotas('${rifa.id}', '${numsJson}', 'pago')" class="px-3 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-black text-xs">
+                <button type="button" onclick="window.alterarStatusCotas('${rifa.id}', '${numsJson}', 'pago')" class="px-3 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-black text-xs cursor-pointer">
                   Confirmar Pago
                 </button>
               ` : `
-                <button type="button" onclick="window.alterarStatusCotas('${rifa.id}', '${numsJson}', 'reservado')" class="px-3 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-300 font-bold text-xs">
+                <button type="button" onclick="window.alterarStatusCotas('${rifa.id}', '${numsJson}', 'reservado')" class="px-3 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-300 font-bold text-xs cursor-pointer">
                   Voltar p/ Reservado
                 </button>
               `}
-              <button type="button" onclick="window.liberarCotas('${rifa.id}', '${numsJson}')" class="px-3 py-2 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500/40 text-rose-300 font-bold text-xs">
+              <button type="button" onclick="window.liberarCotas('${rifa.id}', '${numsJson}')" class="px-3 py-2 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500/40 text-rose-300 font-bold text-xs cursor-pointer">
                 Liberar
               </button>
             </div>
@@ -1314,45 +1793,124 @@
     };
 
     window.alterarStatusCotas = async function(rifaId, numsEncoded, novoStatus) {
-      const rifa = appState.rifas.find(r => r.id === rifaId);
+      const rifa = (appState.rifas || []).find(r => r.id === rifaId);
       if (!rifa) return;
-      const nums = JSON.parse(decodeURIComponent(numsEncoded));
+
+      let nums = [];
+      try {
+        nums = JSON.parse(decodeURIComponent(numsEncoded));
+      } catch (parseErr) {
+        console.error('Erro ao ler lista de cotas:', parseErr);
+        return;
+      }
+
+      if (!Array.isArray(nums) || nums.length === 0) return;
+
+      normalizarCotasRifa(rifa);
+
       nums.forEach(n => {
-        if (rifa.cotas[n]) rifa.cotas[n].status = novoStatus;
+        const chavePad = formatarNumeroCota(n, rifa.qtdNumeros);
+        const chaveDireta = String(n);
+        if (rifa.cotas[chavePad]) {
+          rifa.cotas[chavePad].status = novoStatus;
+        } else if (rifa.cotas[chaveDireta]) {
+          rifa.cotas[chaveDireta].status = novoStatus;
+        }
       });
-      await salvarEstadoNoBanco();
+
       renderTudo();
-      mostrarToast(novoStatus === 'pago' ? '✅ Pagamento confirmado!' : 'Status atualizado.');
+      mostrarToast(novoStatus === 'pago' ? '✅ Pagamento confirmado!' : '⏳ Status alterado para reservado.');
+      await salvarEstadoNoBanco();
     };
 
     window.liberarCotas = async function(rifaId, numsEncoded) {
-      const rifa = appState.rifas.find(r => r.id === rifaId);
+      const rifa = (appState.rifas || []).find(r => r.id === rifaId);
       if (!rifa) return;
-      const nums = JSON.parse(decodeURIComponent(numsEncoded));
+
+      let nums = [];
+      try {
+        nums = JSON.parse(decodeURIComponent(numsEncoded));
+      } catch (parseErr) {
+        console.error('Erro ao ler lista de cotas:', parseErr);
+        return;
+      }
+
+      normalizarCotasRifa(rifa);
+
       nums.forEach(n => {
-        if (rifa.cotas[n]) {
-          rifa.cotas[n] = { status: 'livre', nome: '', telefone: '', reservadoEm: null };
+        const chavePad = formatarNumeroCota(n, rifa.qtdNumeros);
+        const chaveDireta = String(n);
+        if (rifa.cotas[chavePad]) {
+          rifa.cotas[chavePad] = { status: 'livre', nome: '', telefone: '', reservadoEm: null };
+        } else if (rifa.cotas[chaveDireta]) {
+          rifa.cotas[chaveDireta] = { status: 'livre', nome: '', telefone: '', reservadoEm: null };
         }
       });
-      await salvarEstadoNoBanco();
+
       renderTudo();
       mostrarToast('🗑️ Números liberados novamente.');
+      await salvarEstadoNoBanco();
     };
 
-    window.copiarListaWhatsApp = function() {
+    /**
+     * Compartilha a lista de números disponíveis usando a gaveta nativa do celular (navigator.share),
+     * com fallback automático para cópia na área de transferência no desktop.
+     */
+    window.copiarDisponiveisWhatsApp = async function() {
       const rifa = (appState.rifas || []).find(r => r.id === adminRifaId);
       if (!rifa) return;
 
+      normalizarCotasRifa(rifa);
+      const livres = ordenarNumerosCotas(Object.keys(rifa.cotas))
+        .filter(num => rifa.cotas[num].status === 'livre');
+
+      if (livres.length === 0) {
+        mostrarToast('🎉 Não há números sobrando! Todas as cotas estão preenchidas.');
+        return;
+      }
+
+      const linkPagina = window.location.href.split('#')[0];
+      const mensagem = [
+        `🎟️ *${rifa.titulo}*`,
+        `🏆 *Prêmio:* ${rifa.premio}`,
+        `💰 *Valor da cota:* ${formatarMoeda(rifa.valorCota)}`,
+        ``,
+        `🟢 *NÚMEROS DISPONÍVEIS (${livres.length}):*`,
+        livres.join(', '),
+        ``,
+        `👉 *Reserve agora pelo link:*`,
+        linkPagina
+      ].join('\n');
+
+      await compartilharTextoNativo(
+        `Números Disponíveis - ${rifa.titulo}`,
+        mensagem,
+        `🟢 ${livres.length} números disponíveis copiados para compartilhar!`
+      );
+    };
+
+    /**
+     * Compartilha a lista completa de participantes usando a gaveta nativa do celular (navigator.share),
+     * com fallback automático para cópia na área de transferência no desktop.
+     */
+    window.copiarListaWhatsApp = async function() {
+      const rifa = (appState.rifas || []).find(r => r.id === adminRifaId);
+      if (!rifa) return;
+
+      normalizarCotasRifa(rifa);
       const linhas = [`🎟️ *${rifa.titulo}*`, `🏆 Prêmio: ${rifa.premio}`, `💰 Cota: ${formatarMoeda(rifa.valorCota)}`, ''];
-      Object.keys(rifa.cotas).sort().forEach(num => {
+      ordenarNumerosCotas(Object.keys(rifa.cotas)).forEach(num => {
         const c = rifa.cotas[num];
         if (c.status === 'pago') linhas.push(`${num} - ${c.nome} ✅`);
         else if (c.status === 'reservado') linhas.push(`${num} - ${c.nome} ⏳`);
         else linhas.push(`${num} - Livre`);
       });
 
-      navigator.clipboard?.writeText(linhas.join('\n'));
-      mostrarToast('📋 Lista formatada copiada para o WhatsApp!');
+      await compartilharTextoNativo(
+        `Lista da Rifa - ${rifa.titulo}`,
+        linhas.join('\n'),
+        '📋 Lista completa copiada para compartilhar!'
+      );
     };
 
     window.criarNovaRifa = async function() {
@@ -1369,10 +1927,10 @@
 
       const nova = {
         id: 'rifa-' + Date.now(),
-        titulo,
+        titulo: titulo.startsWith('🎟️') ? titulo : `🎟️ ${titulo}`,
         premio,
         descricao: desc,
-        valorCota: valor,
+        valorCota: Number(valor.toFixed(2)),
         qtdNumeros: qtd,
         status: 'ativa',
         criadaEm: Date.now(),
@@ -1390,9 +1948,9 @@
       document.getElementById('nova-rifa-valor').value = '';
       document.getElementById('nova-rifa-desc').value = '';
 
-      await salvarEstadoNoBanco();
       renderTudo();
       mostrarToast('🎉 Nova rifa publicada!');
+      await salvarEstadoNoBanco();
     };
 
     function renderAdminListaRifas() {
@@ -1404,6 +1962,8 @@
 
       container.innerHTML = appState.rifas.map(r => {
         const ativa = r.status === 'ativa';
+        const primeiroNum = formatarNumeroCota(1, r.qtdNumeros);
+        const ultimoNum = formatarNumeroCota(r.qtdNumeros, r.qtdNumeros);
         return `
           <div class="bg-zinc-950 border border-zinc-800 rounded-xl p-3.5 space-y-2.5">
             <div class="flex items-start justify-between gap-2">
@@ -1412,17 +1972,17 @@
                   ${ativa ? 'Ativa' : 'Encerrada'}
                 </span>
                 <h4 class="font-extrabold text-sm text-white mt-1">${r.titulo}</h4>
-                <p class="text-xs text-zinc-400">${r.premio} • ${r.qtdNumeros} cotas • ${formatarMoeda(r.valorCota)}</p>
+                <p class="text-xs text-zinc-400">${r.premio} • ${r.qtdNumeros} cotas (${primeiroNum} a ${ultimoNum}) • ${formatarMoeda(r.valorCota)}</p>
               </div>
-              <button type="button" onclick="window.excluirRifa('${r.id}')" class="px-2.5 py-1.5 rounded-lg bg-rose-500/15 text-rose-300 text-xs font-bold">
+              <button type="button" onclick="window.excluirRifa('${r.id}')" class="px-2.5 py-1.5 rounded-lg bg-rose-500/15 text-rose-300 text-xs font-bold cursor-pointer">
                 Excluir
               </button>
             </div>
 
             ${ativa ? `
               <div class="flex flex-wrap items-center gap-2 pt-2 border-t border-zinc-800">
-                <input id="cota-ganhadora-${r.id}" type="text" placeholder="Nº sorteado (ex: 42)" class="w-40 bg-zinc-900 border border-zinc-700 rounded-lg px-2.5 py-1.5 text-xs text-white" />
-                <button type="button" onclick="window.encerrarRifaComGanhador('${r.id}')" class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-zinc-950 font-black text-xs">
+                <input id="cota-ganhadora-${r.id}" type="text" placeholder="Nº sorteado (ex: 42)" class="w-44 bg-zinc-900 border border-zinc-700 rounded-lg px-2.5 py-1.5 text-xs text-white" />
+                <button type="button" onclick="window.encerrarRifaComGanhador('${r.id}')" class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-zinc-950 font-black text-xs cursor-pointer">
                   🏆 Encerrar & Registrar Ganhador
                 </button>
               </div>
@@ -1435,12 +1995,19 @@
     }
 
     window.encerrarRifaComGanhador = async function(rifaId) {
-      const rifa = appState.rifas.find(r => r.id === rifaId);
+      const rifa = (appState.rifas || []).find(r => r.id === rifaId);
       if (!rifa) return;
 
       const input = document.getElementById(`cota-ganhadora-${rifaId}`);
-      const pad = rifa.qtdNumeros >= 1000 ? 3 : 2;
-      const numFormatado = (input.value || '').trim().padStart(pad, '0');
+      const digitado = (input.value || '').trim();
+      const numVal = Number(digitado);
+      if (!digitado || Number.isNaN(numVal) || numVal < 1 || numVal > Number(rifa.qtdNumeros)) {
+        mostrarToast(`Digite um número válido entre 1 e ${rifa.qtdNumeros}.`);
+        return;
+      }
+
+      normalizarCotasRifa(rifa);
+      const numFormatado = formatarNumeroCota(numVal, rifa.qtdNumeros);
       const cota = rifa.cotas[numFormatado];
 
       if (!cota) {
@@ -1455,22 +2022,22 @@
         nome: cota.nome || 'Cota não vendida (Banca)'
       };
 
-      await salvarEstadoNoBanco();
       sincronizarSelecoes();
       renderTudo();
       mostrarToast('🏆 Rifa encerrada e enviada para o Histórico de Ganhadores!');
+      await salvarEstadoNoBanco();
     };
 
     window.excluirRifa = async function(rifaId) {
-      appState.rifas = appState.rifas.filter(r => r.id !== rifaId);
-      await salvarEstadoNoBanco();
+      appState.rifas = (appState.rifas || []).filter(r => r.id !== rifaId);
       sincronizarSelecoes();
       renderTudo();
       mostrarToast('Rifa removida.');
+      await salvarEstadoNoBanco();
     };
 
     function renderAdminFinanceiro() {
-      const pct = Number(appState.config.comissaoPercentual ?? 15);
+      const pct = Number(appState.config.comissaoPercentual ?? 5);
       document.getElementById('input-percentual-comissao').value = pct;
 
       let arrecadadoTotal = 0;
@@ -1479,7 +2046,7 @@
       const linhasRifas = (appState.rifas || []).map(r => {
         let pagos = 0;
         let reserv = 0;
-        Object.values(r.cotas).forEach(c => {
+        Object.values(r.cotas || {}).forEach(c => {
           if (c.status === 'pago') pagos++;
           else if (c.status === 'reservado') reserv++;
         });
@@ -1524,8 +2091,8 @@
 
     window.atualizarComissao = async function(val) {
       appState.config.comissaoPercentual = Math.max(0, Math.min(100, Number(val) || 0));
-      await salvarEstadoNoBanco();
       renderAdminFinanceiro();
+      await salvarEstadoNoBanco();
     };
 
     function renderAdminConfig() {
@@ -1537,25 +2104,25 @@
     }
 
     window.salvarConfiguracoes = async function() {
-      appState.config.nomeSite = document.getElementById('cfg-nome-site').value.trim() || 'Rifa Digital';
+      appState.config.nomeSite = document.getElementById('cfg-nome-site').value.trim() || 'Rifa Digital Oficial';
       appState.config.whatsapp = document.getElementById('cfg-whatsapp').value.trim();
       appState.config.chavePix = document.getElementById('cfg-chave-pix').value.trim();
       appState.config.favorecidoPix = document.getElementById('cfg-favorecido-pix').value.trim();
       const novaSenha = document.getElementById('cfg-senha-admin').value.trim();
       if (novaSenha) appState.config.senhaAdmin = novaSenha;
 
-      await salvarEstadoNoBanco();
       renderTudo();
-      mostrarToast('✅ Configurações salvas no Supabase!');
+      mostrarToast('✅ Configurações salvas!');
+      await salvarEstadoNoBanco();
     };
 
     // =========================================================
     // INICIALIZAÇÃO
     // =========================================================
-    document.addEventListener('DOMContentLoaded', async () => {
+    window.onload = async function () {
       await carregarEstadoInicial();
       iniciarRealtime();
-    });
+    };
   </script>
 </body>
 </html>
